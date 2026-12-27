@@ -25,10 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="workspace flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
         <StoreProvider>
           <ServiceWorker />
-          <div className="flex min-h-0 flex-1">
+          <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1">
             <Navigation />
             <main className="min-w-0 flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-5xl px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-10 md:py-10"><SyncStatus />{children}</div>
+              <div className="mx-auto max-w-5xl px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-7 md:py-10"><SyncStatus />{children}</div>
             </main>
           </div>
           <Navigation mobile />

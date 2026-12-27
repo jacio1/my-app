@@ -7,22 +7,24 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 export function PageHeader({ title, description, action, onCreate }: { title: string; description: string; action?: string; onCreate?: () => void }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pt-3 pb-2">
-      <div>
-        <h1 className="text-[clamp(2rem,7vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.05em] text-balance">{title}</h1>
-        <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">{description}</p>
-      </div>
-      {action && <Button onClick={onCreate}><Plus className="size-4" />{action}</Button>}
+    <header className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-2 pt-2">
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+      {action && (
+        <Button aria-label={action} onClick={onCreate} className="h-11 max-sm:size-11 max-sm:px-0">
+          <Plus className="size-5" /><span className="max-sm:hidden">{action}</span>
+        </Button>
+      )}
+      <p className="col-span-2 max-w-prose text-sm text-muted-foreground">{description}</p>
     </header>
   );
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <div role="status" className="grid justify-items-center gap-3 rounded-2xl border border-dashed bg-card/50 px-6 py-14 text-center text-sm text-muted-foreground"><Inbox className="size-8 text-primary/70" />{children}</div>;
+  return <div role="status" className="grid justify-items-center gap-3 rounded-3xl bg-card px-6 py-14 text-center text-sm text-muted-foreground"><Inbox className="size-14 rounded-2xl bg-primary/10 p-3 text-primary" />{children}</div>;
 }
 
 export function EditorDialog({ open, title, description, onClose, children }: { open: boolean; title: string; description: string; onClose: () => void; children: ReactNode }) {
-  return <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}><DialogContent><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>{children}</DialogContent></Dialog>;
+  return <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}><DialogContent className="rounded-3xl bg-card max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]"><DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>{children}</DialogContent></Dialog>;
 }
 
 export function DeleteDialog({ title, onClose, onDelete, error }: { title: string | null; onClose: () => void; onDelete: () => void; error?: string }) {

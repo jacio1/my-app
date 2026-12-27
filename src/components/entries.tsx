@@ -88,16 +88,16 @@ export function Entries({ section, startNew }: { section: Exclude<Section, "task
         <div className="flex items-center gap-4"><Input type="search" aria-label="Поиск записей" placeholder="Поиск по заголовку и тексту…" value={query} onChange={(event) => setQuery(event.target.value)} /><span className="shrink-0 text-sm text-muted-foreground">Найдено: {entries?.length}</span></div>
         {entries?.length === 0 && <EmptyState>{query.trim() ? "Ничего не найдено. Попробуйте другой запрос." : "Здесь появятся ваши записи. Создайте первую."}</EmptyState>}
         {entries?.map((entry) => (
-          <Card key={entry.id}>
+          <Card key={entry.id} className="rounded-3xl [--card-spacing:1.25rem]">
             <CardContent className="space-y-3 break-words">
-              <h2 className="text-lg font-semibold">{entry.title}</h2>
-              <time dateTime={entry.createdAt} className="text-sm text-muted-foreground">
+              <time dateTime={entry.createdAt} className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">
                 {new Date(entry.createdAt).toLocaleString("ru-RU")}
               </time>
+              <h2 className="text-xl font-semibold tracking-tight">{entry.title}</h2>
               {"date" in entry && typeof entry.date === "string" && entry.date !== "" && <p className="text-sm text-primary">На {new Date(`${entry.date}T12:00:00`).toLocaleDateString("ru-RU")}</p>}
               {section === "goals" && "completed" in entry && <p className="text-sm text-primary">{entry.completed ? "Цель достигнута" : "В процессе"}</p>}
-              <p className="whitespace-pre-wrap">{entry.text}</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">{entry.text}</p>
+              <div className="flex flex-wrap gap-2 border-t pt-3">
                 {section === "goals" && "completed" in entry && <Button size="sm" variant="outline" onClick={() => commit((current) => ({ ...current, goals: current.goals.map((goal) => goal.id === entry.id ? { ...goal, completed: !goal.completed, updatedAt: new Date().toISOString() } : goal) }))}>{entry.completed ? "Вернуть в работу" : "Цель достигнута"}</Button>}
                 <Button size="sm" variant="outline" disabled={!!draft} onClick={() => setDraft(entry)}>Редактировать</Button>
                 <Button size="sm" variant="ghost" onClick={() => setDeleting(entry)}>Удалить</Button>

@@ -1,9 +1,11 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
+import { useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, Check, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronRight, X, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -24,6 +26,10 @@ const mobileTab = "flex min-w-0 flex-col items-center justify-center gap-1 round
 export function Navigation({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
 
+  const [open, setOpen] = useState(false);
+  const narrow = useIsMobile();
+  if (mobile && !narrow) return null;
+
   if (mobile) {
     return (
       <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1.5 md:hidden">
@@ -33,35 +39,41 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
             {label}
           </Link>
         ))}
-        <Menu.Root key={pathname} modal={false}>
-          <Menu.Trigger className={cn(
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Trigger className={cn(
             mobileTab,
             "aria-expanded:bg-primary/15 aria-expanded:text-primary",
             moreItems.some(({ href }) => href === pathname) && "bg-primary/15 text-primary",
           )}>
             <Ellipsis aria-hidden="true" className="size-5" />
             Ещё
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Positioner side="top" align="end" sideOffset={18} collisionPadding={16} className="z-40 md:hidden">
-              <Menu.Popup className="glass-panel w-56 max-h-(--available-height) overflow-y-auto rounded-3xl p-1.5 outline-none motion-safe:data-open:animate-in motion-safe:data-open:fade-in-0 motion-safe:data-open:slide-in-from-bottom-1">
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] outline-none motion-safe:data-open:animate-in motion-safe:data-open:slide-in-from-bottom-4">
+              <div className="mb-7 flex items-center justify-between">
+                <Dialog.Title className="text-3xl font-semibold tracking-tight">Ещё</Dialog.Title>
+                <Dialog.Close aria-label="Закрыть" className="grid size-11 place-items-center rounded-full bg-white/10">
+                  <X className="size-5" />
+                </Dialog.Close>
+              </div>
+              <div className="divide-y rounded-3xl border bg-card px-4">
                 {moreItems.map(({ href, label, icon: Icon }) => (
-                  <Menu.LinkItem
-                    closeOnClick
+                  <Link
                     key={href}
-                    render={<Link href={href} />}
+                    href={href}
+                    onNavigate={() => setOpen(false)}
                     aria-current={pathname === href ? "page" : undefined}
-                    className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-foreground outline-none data-highlighted:bg-white/10 aria-[current=page]:text-primary"
+                    className="flex items-center gap-4 py-4 font-medium aria-[current=page]:text-primary"
                   >
-                    <Icon aria-hidden="true" className="size-[18px]" />
+                    <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
                     {label}
-                    {pathname === href && <Check aria-hidden="true" className="ml-auto size-4" />}
-                  </Menu.LinkItem>
+                    {pathname === href ? <Check className="ml-auto size-5" /> : <ChevronRight className="ml-auto size-5 text-muted-foreground" />}
+                  </Link>
                 ))}
-              </Menu.Popup>
-            </Menu.Positioner>
-          </Menu.Portal>
-        </Menu.Root>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
       </nav>
     );
   }

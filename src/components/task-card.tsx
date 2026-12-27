@@ -42,7 +42,7 @@ export function TaskCard({ task, onComplete, onSubtasksChange, onRename, onDelet
   return (
     <Card
       size="sm"
-      className={cn("cursor-pointer gap-0 border-l-[3px]", task.completed ? "border-l-muted-foreground/40 bg-muted/30" : "border-l-primary/70")}
+      className={cn("cursor-pointer gap-0 rounded-3xl [--card-spacing:1rem] hover:border-primary/40", task.completed && "bg-muted/40")}
       onClick={(event) => {
         if (!(event.target instanceof Element) || event.target.closest("button, input, label, form, a, [role='checkbox']")) return;
         if (window.getSelection()?.type === "Range") return;
@@ -55,7 +55,7 @@ export function TaskCard({ task, onComplete, onSubtasksChange, onRename, onDelet
             aria-labelledby={titleId}
             checked={task.completed}
             onCheckedChange={onComplete}
-            className="size-11 rounded-xl bg-background/60 after:inset-0 [&_svg]:size-5"
+            className="size-9 rounded-full bg-background/60 after:inset-0 [&_svg]:size-5"
           />
           <h2 id={titleId} className={cn("min-w-0 flex-1 px-2 py-2.5 text-base font-semibold [overflow-wrap:anywhere]", task.completed && "text-muted-foreground line-through")}>{task.title}</h2>
           <Button size="icon" variant="ghost" aria-label="Переименовать задачу" onClick={onRename}><Pencil /></Button>
@@ -67,7 +67,7 @@ export function TaskCard({ task, onComplete, onSubtasksChange, onRename, onDelet
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>Подзадачи</span><span>{done} из {subtasks.length}</span>
               </div>
-              <progress aria-label="Прогресс подзадач" className="block h-1 w-full accent-primary" value={done} max={subtasks.length} />
+              <progress aria-label="Прогресс подзадач" className="block h-2 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary" value={done} max={subtasks.length} />
               <ul className="divide-y divide-border/60">
                 {subtasks.map((item) => (
                   <li
@@ -83,7 +83,7 @@ export function TaskCard({ task, onComplete, onSubtasksChange, onRename, onDelet
                     <Checkbox
                       checked={item.completed}
                       aria-label={item.title}
-                      className="size-11 rounded-xl after:inset-0"
+                      className="size-9 rounded-full after:inset-0"
                       onCheckedChange={(completed) => setSubtaskCompleted(item.id, completed)}
                     />
                     <span className={cn("min-w-0 flex-1 text-sm [overflow-wrap:anywhere]", item.completed && "text-muted-foreground line-through")}>{item.title}</span>

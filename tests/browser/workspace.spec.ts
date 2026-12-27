@@ -81,13 +81,14 @@ test("profile and navigation fit a phone and expose a valid install manifest", a
   const more = island.getByRole("button", { name: "Ещё", exact: true });
   await expect(more).toBeInViewport();
   await more.click();
-  const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitem", { name: "Профиль" })).toHaveAttribute("aria-current", "page");
+  const menu = page.getByRole("dialog", { name: "Ещё" });
+  await expect(menu).toHaveCSS("height", "844px");
+  await expect(menu.getByRole("link", { name: "Профиль" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(more).toBeFocused();
   await more.click();
-  await menu.getByRole("menuitem", { name: "Цели", exact: true }).click();
+  await menu.getByRole("link", { name: "Цели", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Цели", exact: true })).toBeVisible();
   await expect(menu).toBeHidden();
   const manifest = await (await request.get("/manifest.webmanifest")).json();
@@ -95,8 +96,8 @@ test("profile and navigation fit a phone and expose a valid install manifest", a
   for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
   await page.screenshot({ path: "test-results/mobile-goals.png", fullPage: true });
   await more.click();
-  await expect(menu.getByRole("menuitem", { name: "Цели", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(menu.getByRole("menuitem", { name: "Профиль", exact: true })).toBeInViewport();
+  await expect(menu.getByRole("link", { name: "Цели", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("link", { name: "Профиль", exact: true })).toBeInViewport();
 });
 
 test("cloud APIs fail closed without server configuration", async ({ request }) => {

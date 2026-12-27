@@ -90,9 +90,9 @@ function Tasks() {
         </EditorDialog>
         <DeleteDialog title={deleting?.title ?? null} error={error} onClose={() => setDeleting(null)} onDelete={() => { if (deleting && commit((current) => ({ ...current, tasks: current.tasks.filter(({ id }) => id !== deleting.id) }))) setDeleting(null); }} />
         <Input type="search" aria-label="Поиск задач" placeholder="Найти задачу…" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <div role="group" aria-label="Фильтр задач" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Фильтр задач" className="flex flex-wrap gap-1 rounded-3xl bg-card p-1">
           {filters.map(({ value, label }) => (
-            <Button key={value} variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} · {snapshot.tasks.filter((task) => value === "all" || task.completed === (value === "completed")).length}</Button>
+            <Button className="flex-1 px-2 text-xs sm:text-sm" key={value} variant={filter === value ? "default" : "ghost"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} · {snapshot.tasks.filter((task) => value === "all" || task.completed === (value === "completed")).length}</Button>
           ))}
         </div>
         {tasks?.length === 0 && <EmptyState>{query.trim() ? "Ничего не найдено. Попробуйте другой запрос." : "В этом списке пока нет задач. Можно выдохнуть или наметить новый шаг."}</EmptyState>}
