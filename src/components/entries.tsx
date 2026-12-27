@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, type FormEvent } from "react";
+import { Calendar } from "./calendar";
+import { PlanEditor } from "./plan-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,15 +12,16 @@ import { PageHeader, EmptyState, EditorDialog, DeleteDialog } from "@/components
 import { DialogFooter } from "@/components/ui/dialog";
 import { newRecord, isCalendarDate, type Entry, type Section } from "@/lib/local-data";
 
-export function Entries({ section, startNew }: { section: Exclude<Section, "tasks">; startNew: boolean }) {
+export function Entries({ section, startNew, initialDate }: { initialDate?: string; section: Exclude<Section, "tasks">; startNew: boolean }) {
   const { snapshot, loaded, commit, error } = useLocalData();
-  const [draft, setDraft] = useState<{ id?: string; title: string; text: string; date?: string; completed?: boolean } | null>(startNew ? { title: "", text: "", date: new Date().toLocaleDateString("sv-SE"), completed: false } : null);
+  const [draft, setDraft] = useState<{ id?: string; title: string; text: string; date?: string; completed?: boolean } | null>(startNew ? { title: "", text: "", date: initialDate && isCalendarDate(initialDate) ? initialDate : new Date().toLocaleDateString("sv-SE"), completed: false } : null);
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const [query, setQuery] = useState("");
   useEffect(() => {
     if (startNew) {
       const url = new URL(window.location.href);
       url.searchParams.delete("new");
+      url.searchParams.delete("date");
       window.history.replaceState(null, "", url);
     }
   }, [startNew]);
@@ -31,7 +34,7 @@ export function Entries({ section, startNew }: { section: Exclude<Section, "task
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft?.text.trim()) return;
+    if (!draft?.text.trim() || draft.text.length > 100000) return;
     if (section === "plans" && draft.date && !isCalendarDate(draft.date)) return;
     const extra = section === "plans" ? { date: draft.date ?? "" } : section === "goals" ? { completed: draft.completed ?? false } : {};
     const title = draft.title.trim() || "Без названия";
@@ -70,15 +73,18 @@ export function Entries({ section, startNew }: { section: Exclude<Section, "task
             <label className="grid gap-2">Заголовок
               <Input autoFocus maxLength={500} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
             </label>
-            {section === "plans" && <label className="grid gap-2">Дата плана<Input type="date" value={draft.date ?? ""} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /><span className="text-xs text-muted-foreground">Для плана задачи дату можно оставить пустой.</span></label>}
+            {section === "plans" ? <>
+              <Calendar optional value={draft.date ?? ""} onChange={date => setDraft({ ...draft, date })} />
+              <PlanEditor text={draft.text} onChange={text => setDraft({ ...draft, text })} />
+            </> : (
             <div className="grid gap-2">
               <label htmlFor="entry-text">{diary ? "Запись" : "Текст заметки"}</label>
               <Textarea id="entry-text" required maxLength={100000} rows={6} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} />
-            </div>
+            </div>)}
             {error && <p role="alert" className="text-destructive">{error}</p>}
             {diary && <p className="text-sm text-muted-foreground">Что запомнилось сегодня? Что я почувствовал? Что хочу попробовать завтра?</p>}
             <DialogFooter>
-              <Button type="submit" disabled={!draft.text.trim()}>Сохранить</Button>
+              <Button type="submit" disabled={!draft.text.trim() || draft.text.length > 100000}>Сохранить</Button>
               <Button type="button" variant="outline" onClick={() => setDraft(null)}>Отмена</Button>
             </DialogFooter>
           </form>
@@ -96,7 +102,16 @@ export function Entries({ section, startNew }: { section: Exclude<Section, "task
               <h2 className="text-xl font-semibold tracking-tight">{entry.title}</h2>
               {"date" in entry && typeof entry.date === "string" && entry.date !== "" && <p className="text-sm text-primary">На {new Date(`${entry.date}T12:00:00`).toLocaleDateString("ru-RU")}</p>}
               {section === "goals" && "completed" in entry && <p className="text-sm text-primary">{entry.completed ? "Цель достигнута" : "В процессе"}</p>}
-              <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">{entry.text}</p>
+              {section === "plans" && entry.text.split("\n").every(line => /^\d{2}:\d{2} - /.test(line)) ? (
+                <ol className="space-y-2">
+                  {entry.text.split("\n").map((line, index) => (
+                    <li key={index} className="flex items-start gap-3">
+                      <time className="pt-2 text-sm text-primary tabular-nums">{line.slice(0, 5)}</time>
+                      <span className="min-w-0 flex-1 rounded-xl bg-primary/10 px-3 py-2">{line.slice(8)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">{entry.text}</p>}
               <div className="flex flex-wrap gap-2 border-t pt-3">
                 {section === "goals" && "completed" in entry && <Button size="sm" variant="outline" onClick={() => commit((current) => ({ ...current, goals: current.goals.map((goal) => goal.id === entry.id ? { ...goal, completed: !goal.completed, updatedAt: new Date().toISOString() } : goal) }))}>{entry.completed ? "Вернуть в работу" : "Цель достигнута"}</Button>}
                 <Button size="sm" variant="outline" disabled={!!draft} onClick={() => setDraft(entry)}>Редактировать</Button>

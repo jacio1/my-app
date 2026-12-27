@@ -33,8 +33,9 @@ test("plans and goals survive reload, editing and deletion", async ({ page }) =>
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Заголовок").fill("План на завтра");
-  await dialog.getByLabel("Дата плана").fill("2026-11-22");
-  await dialog.getByLabel("Текст заметки").fill("Закончить проект\nПрогуляться");
+  await dialog.getByRole("button", { name: "Дата плана" }).click();
+  await dialog.getByRole("button", { name: "Завтра" }).click();
+  await dialog.getByLabel("Текст плана").fill("Закончить проект\nПрогуляться");
   await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await page.reload();
@@ -115,4 +116,35 @@ test("cloud APIs fail closed without server configuration", async ({ request }) 
   const invalidToken = await request.post("/api/mcp", { data: {} });
   expect(invalidToken.status()).toBe(401);
   expect(invalidToken.headers()["www-authenticate"]).toContain("oauth-protected-resource");
+});
+
+test("tomorrow's plan supports time slots, plain text and numbered steps", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Выбрать дату").click();
+  await button("Завтра").click();
+  const tomorrow = await page.evaluate(() => {
+    const day = new Date();
+    day.setDate(day.getDate() + 1);
+    return day.toLocaleDateString("sv-SE");
+  });
+  const create = page.getByRole("link", { name: /Составить план на/ });
+  await expect(create).toHaveAttribute("href", "/plans?new=1&date=" + tomorrow);
+  await create.click();
+  await button("По времени").click();
+  await page.getByLabel("Пункт 1", { exact: true }).fill("Завтрак");
+  await button("Добавить пункт").click();
+  await page.getByLabel("Пункт 2", { exact: true }).fill("Встреча");
+  await page.screenshot({ path: "test-results/editor.png" });
+  await button("Текст").click();
+  await expect(page.getByLabel("Текст плана")).toHaveValue("09:00 - Завтрак\n10:00 - Встреча");
+  await button("Список").click();
+  await button("Сохранить").click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.reload();
+  await button("Редактировать").click();
+  await expect(page.getByLabel("Пункт 2", { exact: true })).toHaveValue("Встреча");
+  await button("Дата плана").click();
+  await expect(button(tomorrow)).toHaveAttribute("aria-pressed", "true");
 });

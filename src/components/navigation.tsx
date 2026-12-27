@@ -5,7 +5,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, Check, ChevronRight, X, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
+import { BookOpen, CalendarDays, Check, ChevronRight, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -49,13 +49,18 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
             Ещё
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] outline-none motion-safe:data-open:animate-in motion-safe:data-open:slide-in-from-bottom-4">
-              <div className="mb-7 flex items-center justify-between">
-                <Dialog.Title className="text-3xl font-semibold tracking-tight">Ещё</Dialog.Title>
-                <Dialog.Close aria-label="Закрыть" className="grid size-11 place-items-center rounded-full bg-white/10">
-                  <X className="size-5" />
+            <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none motion-safe:data-open:animate-in motion-safe:data-open:slide-in-from-bottom-4">
+              <Dialog.Title className="sr-only">Ещё</Dialog.Title>
+              <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1.5">
+                {primaryItems.map(({ href, label, icon: Icon }) => (
+                  <Link key={href} href={href} onClick={() => setOpen(false)} className={mobileTab}>
+                    <Icon className="size-5" />{label}
+                  </Link>
+                ))}
+                <Dialog.Close className={cn(mobileTab, "bg-primary/15 text-primary")}>
+                  <Ellipsis className="size-5" />Ещё
                 </Dialog.Close>
-              </div>
+              </nav>
               <div className="divide-y rounded-3xl border bg-card px-4">
                 {moreItems.map(({ href, label, icon: Icon }) => (
                   <Link

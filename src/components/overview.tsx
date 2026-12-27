@@ -1,14 +1,22 @@
 import { useState } from "react";
+import { Calendar, dateKey, shiftDay } from "./calendar";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, CalendarDays, ChevronRight, Circle, NotebookPen, Target } from "lucide-react";
 import type { Snapshot } from "@/lib/local-data";
 
 export function Overview({ snapshot }: { snapshot: Snapshot }) {
-  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState("");
   const today = new Date();
-  const day = new Date(today);
-  day.setDate(today.getDate() + offset);
-  const date = day.toLocaleDateString("sv-SE");
+  const date = selected || dateKey(today);
+  const day = new Date(date + "T12:00:00");
+  const week = Array.from({ length: 7 }, (_, index) => shiftDay(day, index - 3));
+  const activity = week.map(item => ({
+    date: item,
+    tasks: snapshot.tasks.filter(task => dateKey(new Date(task.createdAt)) === dateKey(item)).length,
+    plans: snapshot.plans.filter(plan => plan.date === dateKey(item)).length,
+  }));
+  const emptyWeek = activity.every(item => !item.tasks && !item.plans);
+  const peak = Math.max(1, ...activity.flatMap(item => [item.tasks, item.plans]));
   const plans = snapshot.plans.filter(plan => plan.date === date);
   const active = snapshot.tasks.filter(task => !task.completed);
   const total = snapshot.tasks.length;
@@ -22,18 +30,15 @@ export function Overview({ snapshot }: { snapshot: Snapshot }) {
   return (
     <>
       <section>
-        <h1 className="mb-5 text-3xl font-semibold tracking-tight first-letter:uppercase">
-          {day.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}
-        </h1>
-        <div className="grid grid-cols-7 gap-1.5">
-          {Array.from({ length: 7 }, (_, index) => {
-            const delta = index - (today.getDay() + 6) % 7;
-            const item = new Date(today);
-            item.setDate(today.getDate() + delta);
-            const hasPlans = snapshot.plans.some(plan => plan.date === item.toLocaleDateString("sv-SE"));
+        <h1 className="sr-only">Обзор</h1>
+        <Calendar value={date} onChange={setSelected} />
+        <div className="mt-5 grid grid-cols-7 gap-1.5">
+          {week.map(item => {
+            const key = dateKey(item);
+            const hasPlans = snapshot.plans.some(plan => plan.date === key);
             return (
-              <button key={index} aria-pressed={delta === offset} aria-current={delta === 0 ? "date" : undefined}
-                onClick={() => setOffset(delta)}
+              <button key={key} aria-pressed={key === date} aria-current={key === dateKey(today) ? "date" : undefined}
+                onClick={() => setSelected(key)}
                 className="flex flex-col items-center gap-1 rounded-2xl bg-white/5 pt-2 pb-1 text-primary hover:bg-white/10 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
                 <span className="text-xs capitalize">{item.toLocaleDateString("ru-RU", { weekday: "short" })}</span>
                 <strong>{item.getDate()}</strong>
@@ -42,12 +47,18 @@ export function Overview({ snapshot }: { snapshot: Snapshot }) {
             );
           })}
         </div>
-        <Link href="/plans" className="mt-3 flex items-center gap-3 rounded-2xl bg-card px-4 py-3 text-sm">
+        <Link href={`/plans?new=1&date=${date}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-card px-4 py-3 text-sm">
           <CalendarDays className="size-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate">{plans[0]?.title ?? "На этот день планов нет"}</span>
-          {plans.length > 1 && <span>+{plans.length - 1}</span>}
+          <span className="min-w-0 flex-1 truncate">Составить план на {day.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span>
+
           <ChevronRight className="size-4 shrink-0" />
         </Link>
+        {plans.map(plan => (
+          <Link key={plan.id} href="/plans" className="mt-2 block rounded-2xl border-l-4 border-primary bg-primary/10 p-4">
+            <strong className="break-words">{plan.title}</strong>
+            <p className="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-muted-foreground">{plan.text}</p>
+          </Link>
+        ))}
       </section>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
         <Link href="/tasks" className="relative col-span-3 flex items-center justify-between overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#799edb] p-5 text-primary-foreground">
@@ -72,6 +83,31 @@ export function Overview({ snapshot }: { snapshot: Snapshot }) {
           </Link>
         ))}
       </div>
+      <section className="rounded-3xl border bg-card p-5">
+        <h2 className="text-xl font-semibold tracking-tight">Неделя в цифрах</h2>
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-primary" />Создано задач</span>
+          <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#6684b8]" />Планов на день</span>
+        </div>
+        <div className="relative mt-5 grid grid-cols-7 bg-[repeating-linear-gradient(to_top,transparent_0_31px,#ffffff0d_31px_32px)]">
+          {emptyWeek && <p className="pointer-events-none absolute inset-x-0 top-12 text-center text-sm text-muted-foreground">За эти дни нет задач и планов</p>}
+          {activity.map(({date: item, tasks, plans}) => (
+            <button key={dateKey(item)} onClick={() => setSelected(dateKey(item))}
+              aria-label={item.toLocaleDateString("ru-RU") + ", задач: " + tasks + ", планов: " + plans}
+              aria-pressed={dateKey(item) === date} className="flex flex-col items-center gap-2 rounded-xl hover:bg-white/5">
+              <span className="flex h-32 items-end gap-1">
+                {[tasks, plans].map((count, i) => (
+                  <span key={i} style={{height: count ? (count / peak * 80) + "%" : 3}}
+                    className={i ? "relative w-2.5 rounded-full bg-[#6684b8] sm:w-4" : "relative w-2.5 rounded-full bg-primary sm:w-4"}>
+                    {count > 0 && <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs">{count}</span>}
+                  </span>
+                ))}
+              </span>
+              <span className={dateKey(item) === date ? "rounded-full bg-primary px-2 py-1 text-xs text-background" : "py-1 text-xs text-muted-foreground"}>{item.getDate()}</span>
+            </button>
+          ))}
+        </div>
+      </section>
       <div className="grid gap-6 lg:grid-cols-2">
         {[
           { title: "Активные задачи", empty: "Нет активных задач", rows: active.map(task => ({ ...task, href: "/tasks", icon: Circle })) },
