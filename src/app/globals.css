@@ -135,7 +135,7 @@
 .mobile-island {
   width: calc(100% - max(1.75rem, env(safe-area-inset-left) + env(safe-area-inset-right) + 1rem));
   bottom: calc(1rem + env(safe-area-inset-bottom));
-  padding-block: 9px;
+  min-height: 64px;
 }
 
 @media (display-mode: standalone) and (width < 48rem) {
