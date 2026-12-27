@@ -148,3 +148,31 @@ test("tomorrow's plan supports time slots, plain text and numbered steps", async
   await button("Дата плана").click();
   await expect(button(tomorrow)).toHaveAttribute("aria-pressed", "true");
 });
+
+test("daily progress combines timed and numbered plans and persists across views", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = new Date();
+    const plans = ["09:00 - Завтрак", "1. Прогулка", "Свободный текст"].map((text, index) => ({
+      id: String(index), title: "План " + index, text, date: now.toLocaleDateString("sv-SE"),
+      createdAt: now.toISOString(), updatedAt: now.toISOString(),
+    }));
+    localStorage.setItem("my-diary-app:v1", JSON.stringify({ schemaVersion: 2, tasks: [], notes: [], diary: [], goals: [], plans }));
+  });
+  await page.reload();
+  const progress = page.getByRole("progressbar", { name: "Выполнение плана" });
+  await expect(progress).toHaveAttribute("aria-valuenow", "0");
+  await page.getByRole("checkbox", { name: /Завтрак/ }).check();
+  await expect(progress).toHaveAttribute("aria-valuenow", "50");
+  await page.goto("/plans");
+  await expect(page.getByRole("checkbox", { name: /Завтрак/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: /Прогулка/ }).check();
+  await page.goto("/");
+  await expect(progress).toHaveAttribute("aria-valuenow", "100");
+  await page.getByRole("checkbox", { name: /Завтрак/ }).uncheck();
+  await expect(progress).toHaveAttribute("aria-valuenow", "50");
+  await page.getByRole("button", { name: "Выбрать дату" }).click();
+  await page.getByRole("button", { name: "Завтра" }).click();
+  await expect(progress).toHaveCount(0);
+});

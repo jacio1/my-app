@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, type FormEvent } from "react";
+import { PlanChecklist } from "./plan-checklist";
 import { Calendar } from "./calendar";
 import { PlanEditor } from "./plan-editor";
 import { Button } from "@/components/ui/button";
@@ -102,16 +103,7 @@ export function Entries({ section, startNew, initialDate }: { initialDate?: stri
               <h2 className="text-xl font-semibold tracking-tight">{entry.title}</h2>
               {"date" in entry && typeof entry.date === "string" && entry.date !== "" && <p className="text-sm text-primary">На {new Date(`${entry.date}T12:00:00`).toLocaleDateString("ru-RU")}</p>}
               {section === "goals" && "completed" in entry && <p className="text-sm text-primary">{entry.completed ? "Цель достигнута" : "В процессе"}</p>}
-              {section === "plans" && entry.text.split("\n").every(line => /^\d{2}:\d{2} - /.test(line)) ? (
-                <ol className="space-y-2">
-                  {entry.text.split("\n").map((line, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <time className="pt-2 text-sm text-primary tabular-nums">{line.slice(0, 5)}</time>
-                      <span className="min-w-0 flex-1 rounded-xl bg-primary/10 px-3 py-2">{line.slice(8)}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">{entry.text}</p>}
+              {section === "plans" ? <PlanChecklist plan={entry} /> : <p className="leading-relaxed whitespace-pre-wrap text-muted-foreground">{entry.text}</p>}
               <div className="flex flex-wrap gap-2 border-t pt-3">
                 {section === "goals" && "completed" in entry && <Button size="sm" variant="outline" onClick={() => commit((current) => ({ ...current, goals: current.goals.map((goal) => goal.id === entry.id ? { ...goal, completed: !goal.completed, updatedAt: new Date().toISOString() } : goal) }))}>{entry.completed ? "Вернуть в работу" : "Цель достигнута"}</Button>}
                 <Button size="sm" variant="outline" disabled={!!draft} onClick={() => setDraft(entry)}>Редактировать</Button>

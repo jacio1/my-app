@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Calendar, dateKey, shiftDay } from "./calendar";
+import { PlanChecklist } from "./plan-checklist";
+import { planItems } from "@/lib/plan-items";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, CalendarDays, ChevronRight, Circle, NotebookPen, Target } from "lucide-react";
 import type { Snapshot } from "@/lib/local-data";
@@ -18,6 +20,9 @@ export function Overview({ snapshot }: { snapshot: Snapshot }) {
   const emptyWeek = activity.every(item => !item.tasks && !item.plans);
   const peak = Math.max(1, ...activity.flatMap(item => [item.tasks, item.plans]));
   const plans = snapshot.plans.filter(plan => plan.date === date);
+  const steps = plans.flatMap(plan => planItems(plan.text));
+  const finished = steps.filter(step => step.completed).length;
+  const progress = steps.length ? Math.round(finished * 100 / steps.length) : 0;
   const active = snapshot.tasks.filter(task => !task.completed);
   const total = snapshot.tasks.length;
   const done = total - active.length;
@@ -53,11 +58,25 @@ export function Overview({ snapshot }: { snapshot: Snapshot }) {
 
           <ChevronRight className="size-4 shrink-0" />
         </Link>
+        {steps.length > 0 && (
+          <section className="mt-4 rounded-3xl border bg-card p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">План на день</h2>
+              <span className="text-xl font-semibold text-primary tabular-nums">{progress}%</span>
+            </div>
+            <div role="progressbar" aria-label="Выполнение плана" aria-valuenow={progress} className="my-3 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-primary motion-safe:transition-all" style={{ width: progress + "%" }} />
+            </div>
+            <p className="text-sm text-muted-foreground">Выполнено {finished} из {steps.length}</p>
+          </section>
+        )}
         {plans.map(plan => (
-          <Link key={plan.id} href="/plans" className="mt-2 block rounded-2xl border-l-4 border-primary bg-primary/10 p-4">
-            <strong className="break-words">{plan.title}</strong>
-            <p className="mt-1 text-sm leading-6 break-words whitespace-pre-wrap text-muted-foreground">{plan.text}</p>
-          </Link>
+          <article key={plan.id} className="mt-3 space-y-2 rounded-3xl bg-card p-4">
+            <Link href="/plans" className="flex items-center justify-between gap-2 font-semibold break-words">
+              {plan.title}<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            </Link>
+            <PlanChecklist plan={plan} />
+          </article>
         ))}
       </section>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">

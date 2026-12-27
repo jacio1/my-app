@@ -3,24 +3,7 @@ import { Plus, Minus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 
-const formats = ["По времени", "Список", "Текст"] as const;
-type Format = typeof formats[number];
-const timed = /^((?:[01]\d|2[0-3]):[0-5]\d) - /;
-const numbered = /^\d+\. /;
-
-function detect(text: string): Format {
-  const lines = text.split("\n");
-  if (lines.every(line => timed.test(line))) return "По времени";
-  if (lines.every(line => numbered.test(line))) return "Список";
-  return "Текст";
-}
-
-function parse(text: string, format: Format) {
-  return text.split("\n").map((line, index) => ({
-    time: timed.exec(line)?.[1] ?? String((9 + index) % 24).padStart(2, "0") + ":00",
-    body: format === "Текст" ? line : line.replace(format === "Список" ? numbered : timed, ""),
-  }));
-}
+import { detect, formats, parse, type Format } from "@/lib/plan-items";
 
 export function PlanEditor({ text, onChange }: { text: string; onChange: (text: string) => void }) {
   const [format, setFormat] = useState(() => detect(text));
@@ -29,13 +12,13 @@ export function PlanEditor({ text, onChange }: { text: string; onChange: (text: 
   function appendRow() {
     const lastHour = Number(rows.at(-1)?.time.slice(0, 2));
     const time = String((lastHour + 1) % 24).padStart(2, "0") + ":00";
-    update([...rows, { time, body: "" }]);
+    update([...rows, { time, body: "", completed: false }]);
   }
 
   function update(next: typeof rows, mode = format) {
     setRows(next);
     onChange(next.filter(row => row.body.trim()).map((row, index) =>
-      mode === "Список" ? `${index + 1}. ${row.body}` : `${row.time} - ${row.body}`
+      mode === "Список" ? `${index + 1}${row.completed ? "✓" : "."} ${row.body}` : `${row.time} ${row.completed ? "✓" : "-"} ${row.body}`
     ).join("\n"));
   }
 
