@@ -176,3 +176,20 @@ test("daily progress combines timed and numbered plans and persists across views
   await page.getByRole("button", { name: "Завтра" }).click();
   await expect(progress).toHaveCount(0);
 });
+
+test("adding plan rows keeps the next input and add button in view", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/plans?new=1");
+  await page.getByRole("button", { name: "Список", exact: true }).click();
+  const add = page.getByRole("button", { name: "Добавить пункт" });
+  for (let index = 2; index <= 16; index++) {
+    await expect(add).toBeInViewport({ ratio: 1 });
+    await add.click();
+    const input = page.getByLabel("Пункт " + index, { exact: true });
+    await expect(input).toBeFocused();
+    await expect(input).toBeInViewport({ ratio: 1 });
+    expect((await input.boundingBox())!.y + 44).toBeLessThanOrEqual((await add.boundingBox())!.y);
+  }
+  await page.getByRole("dialog").evaluate(dialog => dialog.scrollTop = 0);
+  await expect(add).toBeInViewport({ ratio: 1 });
+});
