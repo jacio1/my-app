@@ -157,7 +157,7 @@
   }
 
   .mobile-island {
-    bottom: 0;
+    bottom: clamp(12px, env(safe-area-inset-bottom), 16px);
     background-color: rgb(34 38 49 / 68%);
   }
 }
