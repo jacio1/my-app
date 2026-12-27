@@ -21,7 +21,7 @@ const items = [
 const primaryItems = items.filter((item) => item.mobile);
 const moreItems = items.filter((item) => !item.mobile);
 
-const mobileTab = "flex min-w-0 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 text-[11px] font-medium leading-none text-muted-foreground outline-offset-2 transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary";
+const mobileTab = "flex min-w-0 flex-col items-center justify-center min-h-11 gap-0.5 rounded-full px-1 py-1 text-[11px] font-medium leading-none text-muted-foreground outline-offset-2 transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary";
 
 export function Navigation({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
@@ -32,7 +32,7 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
 
   if (mobile) {
     return (
-      <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1.5 md:hidden">
+      <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1 md:hidden">
         {primaryItems.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={mobileTab}>
             <Icon aria-hidden="true" className="size-5" />
@@ -51,7 +51,7 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
           <Dialog.Portal>
             <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none motion-safe:data-open:animate-in motion-safe:data-open:slide-in-from-bottom-4">
               <Dialog.Title className="sr-only">Ещё</Dialog.Title>
-              <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1.5">
+              <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1">
                 {primaryItems.map(({ href, label, icon: Icon }) => (
                   <Link key={href} href={href} onClick={() => setOpen(false)} className={mobileTab}>
                     <Icon className="size-5" />{label}

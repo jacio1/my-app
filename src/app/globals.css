@@ -138,15 +138,26 @@
 }
 
 @media (display-mode: standalone) and (width < 48rem) {
-  body.workspace {
-    position: fixed;
-    inset: 0;
+  /* Let the document paint behind the island, including the iOS safe area. */
+  html:has(body.workspace) {
     height: auto;
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  body.workspace {
+    display: block;
+    height: auto;
+    min-height: 100lvh;
+    overflow: visible;
+    background-attachment: fixed;
+  }
+
+  body.workspace main {
+    overflow: visible;
   }
 
   .mobile-island {
     bottom: 0;
-    padding-bottom: max(0.375rem, env(safe-area-inset-bottom) - 1rem);
     background-color: rgb(34 38 49 / 68%);
   }
 }
