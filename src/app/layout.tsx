@@ -16,19 +16,19 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#171620",
+  themeColor: "#101117",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ru" className="dark h-full antialiased">
-      <body className="flex h-dvh flex-col overflow-hidden">
+      <body className="workspace flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)]">
         <StoreProvider>
           <ServiceWorker />
           <div className="flex min-h-0 flex-1">
             <Navigation />
             <main className="min-w-0 flex-1 overflow-y-auto">
-              <div className="mx-auto max-w-5xl px-4 py-6 md:px-10 md:py-10"><SyncStatus />{children}</div>
+              <div className="mx-auto max-w-5xl px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-10 md:py-10"><SyncStatus />{children}</div>
             </main>
           </div>
           <Navigation mobile />

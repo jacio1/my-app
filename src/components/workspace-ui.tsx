@@ -6,7 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export function PageHeader({ title, description, action, onCreate }: { title: string; description: string; action?: string; onCreate?: () => void }) {
-  return <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-6"><div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Личное пространство</p><h1 className="text-3xl font-semibold tracking-tight">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{description}</p></div>{action && <Button onClick={onCreate}><Plus className="size-4" />{action}</Button>}</header>;
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4 pt-3 pb-2">
+      <div>
+        <h1 className="text-[clamp(2rem,7vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.05em] text-balance">{title}</h1>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">{description}</p>
+      </div>
+      {action && <Button onClick={onCreate}><Plus className="size-4" />{action}</Button>}
+    </header>
+  );
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
