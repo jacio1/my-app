@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Smartphone } from "lucide-react";
+import { SettingsSection } from "@/components/workspace-ui";
 import { Button } from "@/components/ui/button";
 
 interface InstallPrompt extends Event {
@@ -46,5 +48,16 @@ export function InstallApp() {
     } catch { setMessage("Установка не завершена. Приложение по-прежнему доступно в браузере."); }
     finally { setBusy(false); }
   }
-  return <section className="space-y-3 border-t pt-6"><h2 className="text-xl font-semibold">На всех устройствах</h2><p className="max-w-prose text-sm text-muted-foreground">Открывайте один и тот же адрес на телефоне, ПК и ноутбуке. Войдите в один Google-аккаунт для синхронизации. Если браузер поддерживает установку, приложение можно добавить на главный экран через его меню.</p>{!finished && (available || modernInstall) && <Button aria-disabled={busy} onClick={install}>{busy ? "Ожидаем подтверждение…" : "Установить приложение"}</Button>}{message && <p role="status" className="text-sm">{message}</p>}</section>;
+  return (
+    <SettingsSection title="Установка приложения" icon={Smartphone} color="#b2e8cc">
+      <p className="max-w-prose text-muted-foreground">
+        На iPhone откройте дневник в Safari, нажмите «Поделиться» и выберите «На экран Домой».
+        На других устройствах используйте пункт установки в меню браузера, если он доступен.
+      </p>
+      {!finished && (available || modernInstall) && (
+        <Button disabled={busy} onClick={install}>{busy ? "Ждём подтверждения…" : "Установить приложение"}</Button>
+      )}
+      {message && <p role="status">{message}</p>}
+    </SettingsSection>
+  );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
 export function dateKey(day: Date) {
   return day.toLocaleDateString("sv-SE");
@@ -11,10 +11,11 @@ export function shiftDay(day: Date, delta: number) {
   return result;
 }
 
-export function Calendar({ value, onChange, optional = false }: {
+export function Calendar({ value, onChange, optional = false, compact = false }: {
   value: string;
   onChange: (value: string) => void;
   optional?: boolean;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const today = new Date();
@@ -26,24 +27,33 @@ export function Calendar({ value, onChange, optional = false }: {
     onChange(date);
     setOpen(false);
   }
+  const style = optional
+    ? "flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-white/6 px-4 py-2 text-sm font-medium"
+    : compact
+      ? "flex min-h-9 items-center text-[15px] text-muted-foreground hover:text-primary"
+      : "flex min-h-11 items-center gap-1 text-left text-base font-semibold tracking-tight";
+
   return (
-    <div>
+    <div className={compact && !open ? "flex min-w-0 items-center justify-between gap-1" : "min-w-0"}>
       <button type="button" aria-expanded={open} aria-label={optional ? "Дата плана" : "Выбрать дату"}
-        className={optional ? "flex w-full items-center justify-between rounded-2xl bg-white/5 px-4 py-3" : "flex items-center gap-1 text-left text-2xl font-semibold tracking-tight sm:text-3xl"}
+        className={compact ? style + " min-w-0 flex-1 text-left" : style}
         onClick={() => { setMonth(selected); setOpen(!open); }}>
         {optional && <span>Дата плана</span>}
         <span className="flex items-center gap-1">
-          <span className="first-letter:uppercase">{value ? selected.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) : "Без даты"}</span>
-          <ChevronRight className={open ? "size-5 rotate-90 text-primary" : "size-5 text-primary"} />
+          <span className="first-letter:uppercase">{value ? selected.toLocaleDateString("ru-RU", compact ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }) : "Без даты"}</span>
+          <ChevronDown className={open ? "size-4 shrink-0 rotate-180 text-primary" : "size-4 shrink-0 text-primary"} />
         </span>
       </button>
+      {compact && !open && value !== dateKey(today) && (
+        <button type="button" className="min-h-9 rounded-full bg-primary/10 px-3 text-sm text-primary" onClick={() => select(dateKey(today))}>Сегодня</button>
+      )}
       {open && (
-        <div className="mt-3 max-w-md rounded-3xl bg-popover p-3 shadow-xl">
+        <div className="mt-2 mb-3 w-full max-w-md rounded-3xl bg-popover p-3 shadow-lg">
           <div className="flex items-center pl-2">
             <strong className="mr-auto text-base first-letter:uppercase">{month.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })}</strong>
             {[-1, 1].map(step => (
               <button key={step} type="button" aria-label={step < 0 ? "Предыдущий месяц" : "Следующий месяц"}
-                className="grid size-10 place-items-center text-primary"
+                className="grid size-11 place-items-center rounded-full text-primary hover:bg-white/5"
                 onClick={() => setMonth(new Date(first.getFullYear(), first.getMonth() + step, 1))}>
                 {step < 0 ? <ChevronLeft /> : <ChevronRight />}
               </button>
@@ -63,9 +73,9 @@ export function Calendar({ value, onChange, optional = false }: {
             })}
           </div>
           <div className="mt-2 flex justify-between text-sm text-primary">
-            <button type="button" className="p-2" onClick={() => select(dateKey(today))}>Сегодня</button>
-            <button type="button" className="p-2" onClick={() => select(dateKey(shiftDay(today, 1)))}>Завтра</button>
-            {optional && <button type="button" className="p-2" onClick={() => select("")}>Без даты</button>}
+            <button type="button" className="min-h-11 rounded-xl px-2 font-medium hover:bg-white/5" onClick={() => select(dateKey(today))}>Сегодня</button>
+            <button type="button" className="min-h-11 rounded-xl px-2 font-medium hover:bg-white/5" onClick={() => select(dateKey(shiftDay(today, 1)))}>Завтра</button>
+            {optional && <button type="button" className="min-h-11 rounded-xl px-2 font-medium hover:bg-white/5" onClick={() => select("")}>Без даты</button>}
           </div>
         </div>
       )}

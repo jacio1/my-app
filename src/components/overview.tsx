@@ -1,151 +1,250 @@
 import { useState } from "react";
-import { Calendar, dateKey, shiftDay } from "./calendar";
-import { PlanChecklist } from "./plan-checklist";
-import { planItems } from "@/lib/plan-items";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, BookOpen, CalendarDays, ChevronRight, Circle, NotebookPen, Target } from "lucide-react";
-import type { Snapshot } from "@/lib/local-data";
+import { ArrowUpRight, BookOpen, Check, ChevronRight, ListChecks, NotebookPen, Plus, Target } from "lucide-react";
+import { Calendar, dateKey, shiftDay } from "./calendar";
+import { DailyHabits } from "./daily-habits";
+import { useHabits, useSelectedDay } from "./habit-ui";
+import { PlanChecklist } from "./plan-checklist";
+import { ProfileShortcut } from "./sync-status";
+import { useCloud } from "./cloud-provider";
+import { planItems } from "@/lib/plan-items";
+import type { Plan, Snapshot, Task } from "@/lib/local-data";
+import { cn } from "@/lib/utils";
 
-export function Overview({ snapshot }: { snapshot: Snapshot }) {
-  const [selected, setSelected] = useState("");
-  const today = new Date();
-  const date = selected || dateKey(today);
-  const day = new Date(date + "T12:00:00");
-  const week = Array.from({ length: 7 }, (_, index) => shiftDay(day, index - 3));
-  const activity = week.map(item => ({
-    date: item,
-    tasks: snapshot.tasks.filter(task => dateKey(new Date(task.createdAt)) === dateKey(item)).length,
-    plans: snapshot.plans.filter(plan => plan.date === dateKey(item)).length,
-  }));
-  const emptyWeek = activity.every(item => !item.tasks && !item.plans);
-  const peak = Math.max(1, ...activity.flatMap(item => [item.tasks, item.plans]));
-  const plans = snapshot.plans.filter(plan => plan.date === date);
+const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short" });
+const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 5) return "Доброй ночи";
+  if (hour < 12) return "Доброе утро";
+  if (hour < 18) return "Добрый день";
+  return "Добрый вечер";
+}
+
+function DayPlan({ plans, date }: { plans: Plan[]; date: string }) {
   const steps = plans.flatMap(plan => planItems(plan.text));
   const finished = steps.filter(step => step.completed).length;
   const progress = steps.length ? Math.round(finished * 100 / steps.length) : 0;
-  const active = snapshot.tasks.filter(task => !task.completed);
-  const total = snapshot.tasks.length;
-  const done = total - active.length;
-  const percent = total ? Math.round(done / total * 100) : 0;
+  const label = shortDate.format(new Date(date + "T12:00:00"));
+
+  return (
+    <section className="min-w-0 space-y-3" aria-label="План на день">
+      <div className="relative isolate flex min-h-36 items-center overflow-hidden rounded-[28px] bg-[#b6d4ff] px-5 py-4 text-primary-foreground">
+        <Image src="/diary-penguin.webp" width={456} height={456} alt="" unoptimized loading="eager"
+          className="pointer-events-none absolute right-3 bottom-1 -z-10 w-[37%] max-w-[136px] -rotate-3 sm:right-6" />
+        <div className="w-3/5">
+          <h2 className="text-[22px] leading-tight font-semibold tracking-tight">План на день</h2>
+          {steps.length > 0 ? (
+            <div className="mt-2">
+              <p className="text-sm tabular-nums">Выполнено {finished} из {steps.length} · {progress}%</p>
+              <div role="progressbar" aria-label="Выполнение плана" aria-valuenow={progress} className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/60">
+                <div className="h-full rounded-full bg-primary-foreground motion-safe:transition-[width]" style={{ width: progress + "%" }} />
+              </div>
+            </div>
+          ) : <p className="mt-1 text-sm">{label}</p>}
+          <Link href={`/plans?new=1&date=${date}`} aria-label={`Составить план на ${label}`}
+            className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary-foreground px-3 text-sm font-medium text-white transition-transform active:scale-95">
+            <Plus className="size-4 shrink-0" />{plans.length ? "Ещё план" : "Составить план"}
+          </Link>
+        </div>
+      </div>
+      {plans.map(plan => (
+        <article key={plan.id} className="space-y-1 rounded-3xl bg-card px-4 py-3 sm:px-5">
+          <Link href="/plans" className="flex min-h-10 items-center justify-between gap-2 font-semibold [overflow-wrap:anywhere]">
+            {plan.title}<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
+          <PlanChecklist plan={plan} />
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function TaskSummary({ tasks }: { tasks: Task[] }) {
+  const active = tasks.filter(task => !task.completed);
+  const completed = tasks.length - active.length;
+  const percent = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  return (
+    <section aria-label="Задачи">
+      <Link href="/tasks" className="flex min-h-11 items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold tracking-tight">Мои задачи</h2>
+        <span className="flex items-center text-sm font-medium text-primary">Все <ChevronRight className="size-4" /></span>
+      </Link>
+      <div className="mt-1 divide-y rounded-3xl bg-card px-4">
+        <Link href="/tasks" className="flex items-center gap-3 py-4">
+          {tasks.length ? (
+            <span className="grid size-16 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(#a2e8cc ${percent}%, #ffffff12 0)` }}>
+              <span className="grid size-[54px] place-items-center rounded-full bg-card text-sm font-semibold tabular-nums">{percent}%</span>
+            </span>
+          ) : <ListChecks className="size-11 shrink-0 rounded-2xl bg-[#a2e8cc] p-2.5 text-primary-foreground" />}
+          <div className="flex-1">
+            <p className="font-semibold">{tasks.length ? `Выполнено ${completed} из ${tasks.length}` : "Список пока пуст"}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{tasks.length ? (active.length ? `В работе · ${active.length}` : "Всё готово") : "Перейти к задачам"}</p>
+          </div>
+          <ArrowUpRight className="size-5 text-muted-foreground" />
+        </Link>
+        {active.slice(0, 5).map(task => (
+          <Link key={task.id} href="/tasks" className="flex min-h-13 items-center gap-3 py-2 hover:text-primary">
+            <span className="size-2 shrink-0 rounded-full bg-[#a2e8cc]" />
+            <span className="flex-1 truncate text-[15px]">{task.title}</span>
+            {task.subtasks?.length ? <span className="text-xs text-muted-foreground">{task.subtasks.filter(step => step.completed).length} / {task.subtasks.length}</span> : null}
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type DayActivity = { day: Date; key: string; habits: number; plans: number; tasks: number };
+const series = [
+  { key: "habits", label: "Привычки", caption: "Отмечено привычек", color: "#b2e8cc" },
+  { key: "plans", label: "Планы", caption: "Планов на эти дни", color: "#aecfff" },
+  { key: "tasks", label: "Задачи", caption: "Создано задач", color: "#d1baff" },
+] as const;
+
+function WeeklyActivity({ week, date, select }: { week: DayActivity[]; date: string; select: (key: string) => void }) {
+  const [metric, setMetric] = useState<(typeof series)[number]>(series[0]);
+  const counts = week.map(item => item[metric.key]);
+  const peak = Math.max(1, ...counts);
+  const sum = counts.reduce((total, count) => total + count, 0);
+  return (
+    <section className="min-w-0">
+      <h2 className="mb-1 flex min-h-11 items-center text-xl font-semibold tracking-tight">Неделя в цифрах</h2>
+      <div className="space-y-4 rounded-3xl bg-card p-4">
+        <div role="group" aria-label="Показатели недели" className="flex gap-0.5 rounded-full bg-background/60 p-1">
+          {series.map(item => (
+            <button key={item.key} aria-pressed={metric.key === item.key} onClick={() => setMetric(item)}
+              style={{ backgroundColor: metric.key === item.key ? item.color : undefined }}
+              className="min-h-10 flex-1 rounded-full text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-primary-foreground">
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">{metric.caption}</p>
+          <strong className="text-xl font-semibold tabular-nums">{sum}</strong>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {week.map(({ key, day }, index) => (
+            <button key={key} onClick={() => select(key)} aria-pressed={date === key}
+              aria-label={`${shortDate.format(day)}, ${metric.label} — ${counts[index]}`}
+              className="group grid justify-items-center gap-2 rounded-xl">
+              <span className="relative flex h-24 w-full max-w-9 items-end overflow-hidden rounded-full bg-white/5 bg-[repeating-linear-gradient(130deg,transparent_0_4px,#ffffff0c_4px_6px)]">
+                {counts[index] > 0 && (
+                  <span className="flex min-h-7 w-full items-end justify-center rounded-full pb-1 text-xs font-semibold text-primary-foreground motion-safe:transition-[height]"
+                    style={{ backgroundColor: metric.color, height: counts[index] / peak * 100 + "%" }}>
+                    {counts[index]}
+                  </span>
+                )}
+              </span>
+              <span className="grid size-8 place-items-center rounded-full text-sm text-muted-foreground group-aria-pressed:bg-white/10 group-aria-pressed:text-foreground">{day.getDate()}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Library({ snapshot }: { snapshot: Snapshot }) {
   const entries = [
     ...snapshot.notes.map(entry => ({ ...entry, href: "/notes", icon: NotebookPen })),
     ...snapshot.diary.map(entry => ({ ...entry, href: "/diary", icon: BookOpen })),
   ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-
   return (
-    <>
-      <section>
-        <h1 className="sr-only">Обзор</h1>
-        <Calendar value={date} onChange={setSelected} />
-        <div className="mt-5 grid grid-cols-7 gap-1.5">
-          {week.map(item => {
-            const key = dateKey(item);
-            const hasPlans = snapshot.plans.some(plan => plan.date === key);
-            return (
-              <button key={key} aria-pressed={key === date} aria-current={key === dateKey(today) ? "date" : undefined}
-                onClick={() => setSelected(key)}
-                className="flex flex-col items-center gap-1 rounded-2xl bg-white/5 pt-2 pb-1 text-primary hover:bg-white/10 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
-                <span className="text-xs capitalize">{item.toLocaleDateString("ru-RU", { weekday: "short" })}</span>
-                <strong>{item.getDate()}</strong>
-                <span className={hasPlans ? "size-1 rounded-full bg-current" : "size-1"} />
-              </button>
-            );
-          })}
-        </div>
-        <Link href={`/plans?new=1&date=${date}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-card px-4 py-3 text-sm">
-          <CalendarDays className="size-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate">Составить план на {day.toLocaleDateString("ru-RU", { day: "numeric", month: "long" })}</span>
-
-          <ChevronRight className="size-4 shrink-0" />
-        </Link>
-        {steps.length > 0 && (
-          <section className="mt-4 rounded-3xl border bg-card p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">План на день</h2>
-              <span className="text-xl font-semibold text-primary tabular-nums">{progress}%</span>
-            </div>
-            <div role="progressbar" aria-label="Выполнение плана" aria-valuenow={progress} className="my-3 h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-primary motion-safe:transition-all" style={{ width: progress + "%" }} />
-            </div>
-            <p className="text-sm text-muted-foreground">Выполнено {finished} из {steps.length}</p>
-          </section>
-        )}
-        {plans.map(plan => (
-          <article key={plan.id} className="mt-3 space-y-2 rounded-3xl bg-card p-4">
-            <Link href="/plans" className="flex items-center justify-between gap-2 font-semibold break-words">
-              {plan.title}<ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-            </Link>
-            <PlanChecklist plan={plan} />
-          </article>
-        ))}
-      </section>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
-        <Link href="/tasks" className="relative col-span-3 flex items-center justify-between overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#799edb] p-5 text-primary-foreground">
-          <div>
-            <h2 className="font-semibold">Мои задачи</h2>
-            <p className="mt-3 text-3xl font-semibold">{active.length}</p>
-            <p className="text-sm">В работе</p>
-          </div>
-          <div className="grid size-24 place-items-center rounded-full" style={{ background: `conic-gradient(#14213b ${percent}%, #ffffff55 0)` }}>
-            <span className="grid size-20 place-content-center rounded-full bg-primary text-center text-xl font-semibold">{percent}%<small className="text-xs font-normal">{done} из {total}</small></span>
-          </div>
-        </Link>
+    <section className="min-w-0">
+      <h2 className="mb-1 flex min-h-11 items-center text-xl font-semibold tracking-tight">Мои записи</h2>
+      <div className="grid grid-cols-3 gap-2">
         {[
-          { label: "Заметки", href: "/notes", count: snapshot.notes.length, icon: NotebookPen },
-          { label: "Дневник", href: "/diary", count: snapshot.diary.length, icon: BookOpen },
-          { label: "Цели", href: "/goals", count: snapshot.goals.length, icon: Target },
-        ].map(({ label, href, count, icon: Icon }) => (
-          <Link key={href} href={href} className="rounded-3xl border bg-card p-3 hover:bg-accent lg:p-5">
-            <div className="flex items-center justify-between text-primary"><Icon className="size-5" /><ArrowUpRight className="size-4 opacity-60" /></div>
-            <p className="mt-4 text-2xl font-semibold">{count}</p>
-            <p className="text-sm text-muted-foreground">{label}</p>
+          { label: "Заметки", href: "/notes", count: snapshot.notes.length, icon: NotebookPen, color: "#ffdaa3" },
+          { label: "Дневник", href: "/diary", count: snapshot.diary.length, icon: BookOpen, color: "#d1baff" },
+          { label: "Цели", href: "/goals", count: snapshot.goals.length, icon: Target, color: "#f6bad6" },
+        ].map(({ label, href, count, icon: Icon, color }) => (
+          <Link key={href} href={href} className="rounded-3xl bg-card p-3 hover:bg-accent sm:p-4">
+            <span className="flex flex-wrap items-center justify-between gap-1 text-xl font-semibold">
+              <Icon style={{ color }} className="size-5" />{count}
+            </span>
+            <p className="mt-2 text-sm text-muted-foreground">{label}</p>
           </Link>
         ))}
       </div>
-      <section className="rounded-3xl border bg-card p-5">
-        <h2 className="text-xl font-semibold tracking-tight">Неделя в цифрах</h2>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-primary" />Создано задач</span>
-          <span className="flex items-center gap-2"><i className="size-2 rounded-full bg-[#6684b8]" />Планов на день</span>
+      {entries.length > 0 && (
+        <div className="mt-3 divide-y rounded-3xl bg-card px-4">
+          {entries.slice(0, 5).map(({ id, title, href, icon: Icon, createdAt }) => (
+            <Link href={href} key={href + id} className="flex min-h-14 items-center gap-3 py-2 hover:text-primary">
+              <Icon className={cn("size-[18px] shrink-0", href === "/notes" ? "text-[#ffdaa3]" : "text-[#d1baff]")} />
+              <span className="flex-1 truncate">{title}</span>
+              <time className="text-xs text-muted-foreground">{shortDate.format(new Date(createdAt))}</time>
+            </Link>
+          ))}
         </div>
-        <div className="relative mt-5 grid grid-cols-7 bg-[repeating-linear-gradient(to_top,transparent_0_31px,#ffffff0d_31px_32px)]">
-          {emptyWeek && <p className="pointer-events-none absolute inset-x-0 top-12 text-center text-sm text-muted-foreground">За эти дни нет задач и планов</p>}
-          {activity.map(({date: item, tasks, plans}) => (
-            <button key={dateKey(item)} onClick={() => setSelected(dateKey(item))}
-              aria-label={item.toLocaleDateString("ru-RU") + ", задач: " + tasks + ", планов: " + plans}
-              aria-pressed={dateKey(item) === date} className="flex flex-col items-center gap-2 rounded-xl hover:bg-white/5">
-              <span className="flex h-32 items-end gap-1">
-                {[tasks, plans].map((count, i) => (
-                  <span key={i} style={{height: count ? (count / peak * 80) + "%" : 3}}
-                    className={i ? "relative w-2.5 rounded-full bg-[#6684b8] sm:w-4" : "relative w-2.5 rounded-full bg-primary sm:w-4"}>
-                    {count > 0 && <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs">{count}</span>}
-                  </span>
-                ))}
+      )}
+    </section>
+  );
+}
+
+export function Overview({ snapshot }: { snapshot: Snapshot }) {
+  const { date, today, select } = useSelectedDay();
+  const current = new Date(date + "T12:00:00");
+  const { user } = useCloud();
+  const name = user?.displayName?.trim().split(/\s+/)[0];
+  const tracker = useHabits();
+  const { records: habits } = tracker;
+  const tasksByDay = new Map<string, number>();
+  for (const task of snapshot.tasks) {
+    const key = dateKey(new Date(task.createdAt));
+    tasksByDay.set(key, (tasksByDay.get(key) ?? 0) + 1);
+  }
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const day = shiftDay(current, index - 3);
+    const key = dateKey(day);
+    return {
+      day, key,
+      tasks: tasksByDay.get(key) ?? 0,
+      plans: snapshot.plans.filter(plan => plan.date === key).length,
+      habits: habits?.filter(habit => habit.days.includes(key)).length ?? 0,
+    };
+  });
+
+  return (
+    <>
+      <header>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em] text-balance [overflow-wrap:anywhere] sm:text-4xl">
+            {greeting()}{name ? ", " + name : ""}!
+          </h1>
+          <ProfileShortcut />
+        </div>
+        <Calendar compact value={date} onChange={select} />
+        <div className="mt-3 grid grid-cols-7 justify-items-center gap-1 sm:gap-2">
+          {week.map(({ key, day, plans, habits: checked }) => (
+            <button key={key} aria-pressed={key === date} aria-current={key === today ? "date" : undefined}
+              aria-label={shortDate.format(day)} onClick={() => select(key)}
+              className="group flex w-full flex-col items-center gap-2 rounded-3xl text-sm text-muted-foreground capitalize">
+              <span className="group-aria-pressed:font-semibold group-aria-pressed:text-foreground">{weekday.format(day)}</span>
+              <span className="relative grid aspect-square w-full max-w-12 place-items-center rounded-full bg-card text-base font-semibold text-foreground transition-colors group-hover:bg-accent group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground group-active:scale-95">
+                {day.getDate()}
+                {habits?.length && checked === habits.length
+                  ? <Check className="absolute -right-0.5 -bottom-0.5 size-4 rounded-full bg-[#b2e8cc] p-0.5 text-primary-foreground" />
+                  : plans > 0 && <span className="absolute bottom-1 size-1 rounded-full bg-current" />}
               </span>
-              <span className={dateKey(item) === date ? "rounded-full bg-primary px-2 py-1 text-xs text-background" : "py-1 text-xs text-muted-foreground"}>{item.getDate()}</span>
             </button>
           ))}
         </div>
-      </section>
-      <div className="grid gap-6 lg:grid-cols-2">
-        {[
-          { title: "Активные задачи", empty: "Нет активных задач", rows: active.map(task => ({ ...task, href: "/tasks", icon: Circle })) },
-          { title: "Последние записи", empty: "Пока нет записей", rows: entries },
-        ].map(({ title, rows, empty }) => (
-          <section key={title} className="min-w-0">
-            <h2 className="mb-3 text-xl font-semibold tracking-tight">{title}</h2>
-            <div className="divide-y rounded-3xl bg-card px-4">
-              {!rows.length && <p className="py-6 text-sm text-muted-foreground">{empty}</p>}
-              {rows.slice(0, 5).map(({ id, title, href, icon: Icon }) => (
-                <Link href={href} key={href + id} className="flex items-center gap-3 py-4 hover:text-primary">
-                  <Icon className="size-5 shrink-0 text-primary" />
-                  <span className="flex-1 truncate">{title}</span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))}
+      </header>
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-7">
+        <div className="contents lg:grid lg:min-w-0 lg:gap-5">
+          <DailyHabits date={date} today={today} habits={tracker} />
+          <div className="max-lg:order-2"><TaskSummary tasks={snapshot.tasks} /></div>
+          <div className="max-lg:order-4"><Library snapshot={snapshot} /></div>
+        </div>
+        <div className="contents lg:grid lg:min-w-0 lg:gap-5 lg:pt-2">
+          <DayPlan date={date} plans={snapshot.plans.filter(plan => plan.date === date)} />
+          <div className="max-lg:order-3"><WeeklyActivity week={week} date={date} select={select} /></div>
+        </div>
       </div>
     </>
   );

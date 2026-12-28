@@ -2,7 +2,8 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { Overview } from "@/components/overview";
-import { EditorDialog } from "@/components/workspace-ui";
+import { Archive } from "lucide-react";
+import { EditorDialog, SettingsSection } from "@/components/workspace-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StorageStatus, useLocalData } from "@/hooks/use-local-data";
@@ -53,12 +54,10 @@ export default function Home() {
   return (
     <section className="space-y-6">
       <Overview snapshot={snapshot} />
-      <details className="space-y-3 rounded-2xl border bg-card p-5">
-        <summary className="cursor-pointer font-medium">Резервная копия</summary>
+      <SettingsSection title="Резервная копия" icon={Archive} color="#aecfff">
         <p className="text-sm text-muted-foreground">
-          В копию входят задачи, заметки, дневник, планы и цели. Привычки и финансы хранятся отдельно на устройстве. Импорт заменит данные
-          текущего режима: локальные записи или записи аккаунта, если вы
-          вошли.
+          В копию входят задачи, заметки, дневник, планы и цели. Привычки и финансы хранятся отдельно на устройстве.
+          Импорт заменит записи в аккаунте, если вы вошли, или локальные записи в гостевом режиме.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={exportData}>
@@ -120,7 +119,7 @@ export default function Home() {
             </div>
           )}
         </EditorDialog>
-      </details>
+      </SettingsSection>
     </section>
   );
 }

@@ -8,5 +8,6 @@ import { CloudProvider } from "@/components/cloud-provider";
 export default function StoreProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(makeStore);
 
-  return <Provider store={store}><CloudProvider>{children}</CloudProvider></Provider>;
+  const [serverState] = useState(() => store.getState());
+  return <Provider store={store} serverState={serverState}><CloudProvider>{children}</CloudProvider></Provider>;
 }

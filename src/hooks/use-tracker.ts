@@ -6,7 +6,7 @@ import { useCloud } from "@/components/cloud-provider";
 const base = z.object({ id: z.string().min(1), title: z.string().min(1) });
 const date = z.string().refine(isCalendarDate);
 const schemas = {
-  habits: base.extend({ days: z.array(date) }).array(),
+  habits: base.extend({ days: z.array(date), icon: z.string().optional() }).array(),
   finance: base.extend({ date, cents: z.number().int().safe() }).array(),
 };
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense, type FormEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { ListChecks, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StorageStatus, useLocalData } from "@/hooks/use-local-data";
@@ -70,34 +71,70 @@ function Tasks() {
     }
   }
 
-  const tasks = snapshot?.tasks.filter((task) => (filter === "all" || task.completed === (filter === "completed") || (filter === "active" && recentlyCompleted.has(task.id))) && task.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const search = query.trim().toLocaleLowerCase();
+  const matching = (snapshot?.tasks ?? []).filter(task => task.title.toLocaleLowerCase().includes(search));
+  const completed = matching.filter(task => task.completed).length;
+  const counts = { active: matching.length - completed, completed, all: matching.length };
+  const tasks = matching.filter(task => {
+    if (filter === "all") return true;
+    if (filter === "completed") return task.completed;
+    return !task.completed || recentlyCompleted.has(task.id);
+  });
+
+  function createTask() {
+    setTitle("");
+    setEditing(null);
+    setOpen(true);
+  }
 
   return (
     <section className="space-y-5">
-      <PageHeader title="Задачи" description="Освободите голову и сосредоточьтесь на следующем шаге." action={snapshot ? "Новая задача" : undefined} onCreate={() => { setTitle(""); setEditing(null); setOpen(true); }} />
+      <PageHeader title="Задачи" description="Отмечайте готовые задачи и разбивайте большие дела на шаги." action={snapshot ? "Новая задача" : undefined} onCreate={createTask} />
       {!snapshot ? <StorageStatus loaded={loaded} /> : <>
         {error && <p role="alert" className="text-destructive">{error}</p>}
-        <EditorDialog open={open} title={editing ? "Редактировать задачу" : "Новая задача"} description="Один небольшой шаг к вашим целям." onClose={() => setOpen(false)}>
-        <form onSubmit={submit} className="grid gap-5">
-          <label className="grid min-w-40 flex-1 gap-2">
-            {editing ? "Переименовать задачу" : "Новая задача"}
-            <Input autoFocus required maxLength={500} value={title} onChange={(event) => setTitle(event.target.value)} />
-          </label>
-          <DialogFooter><Button type="submit" disabled={!title.trim()}>{editing ? "Сохранить" : "Добавить"}</Button>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>Отмена</Button></DialogFooter>
-          {error && <p role="alert" className="text-destructive">{error}</p>}
-        </form>
+        <EditorDialog open={open} title={editing ? "Редактировать задачу" : "Новая задача"} description="Подзадачи можно добавить в карточке задачи." onClose={() => setOpen(false)}>
+          <form onSubmit={submit} className="grid gap-5">
+            <label className="grid gap-2 font-medium">
+              Название
+              <Input autoFocus required maxLength={500} enterKeyHint="done" placeholder="Например, собрать чемодан" value={title} onChange={(event) => setTitle(event.target.value)} />
+            </label>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Отмена</Button>
+              <Button type="submit" disabled={!title.trim()}>{editing ? "Сохранить" : "Добавить"}</Button>
+            </DialogFooter>
+          </form>
         </EditorDialog>
         <DeleteDialog title={deleting?.title ?? null} error={error} onClose={() => setDeleting(null)} onDelete={() => { if (deleting && commit((current) => ({ ...current, tasks: current.tasks.filter(({ id }) => id !== deleting.id) }))) setDeleting(null); }} />
-        <Input type="search" aria-label="Поиск задач" placeholder="Найти задачу…" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <div role="group" aria-label="Фильтр задач" className="flex flex-wrap gap-1 rounded-3xl bg-card p-1">
-          {filters.map(({ value, label }) => (
-            <Button className="flex-1 px-2 text-xs sm:text-sm" key={value} variant={filter === value ? "default" : "ghost"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} · {snapshot.tasks.filter((task) => value === "all" || task.completed === (value === "completed")).length}</Button>
-          ))}
+        <div className="grid gap-3 xl:grid-cols-[1fr_auto]">
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input type="search" aria-label="Поиск задач" placeholder="Найти задачу" className="pl-12" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </div>
+          <div role="group" aria-label="Фильтр задач" className="flex flex-wrap gap-1 rounded-3xl bg-card p-1">
+            {filters.map(({ value, label }) => (
+              <Button
+                size="sm"
+                key={value}
+                className="grow gap-1 px-1.5 text-xs sm:gap-2 sm:px-4 sm:text-sm"
+                variant={filter === value ? "default" : "ghost"}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+                <span className="tabular-nums opacity-75">{counts[value]}</span>
+              </Button>
+            ))}
+          </div>
         </div>
-        {tasks?.length === 0 && <EmptyState>{query.trim() ? "Ничего не найдено. Попробуйте другой запрос." : "В этом списке пока нет задач. Можно выдохнуть или наметить новый шаг."}</EmptyState>}
-        <ul className="space-y-2">
-          {tasks?.map((task) => (
+        {tasks.length === 0 && (
+          <EmptyState icon={search ? Search : ListChecks}>
+            <p>{search ? "Задачи с таким названием не найдены." : filter === "completed" ? "Здесь появятся выполненные задачи." : "Что хотите сделать дальше?"}</p>
+            {!search && filter !== "completed" && <Button variant="secondary" className="mt-4" onClick={createTask}>Добавить задачу</Button>}
+          </EmptyState>
+        )}
+        <ul className="space-y-3">
+          {tasks.map((task) => (
             <li key={task.id}>
               <TaskCard
                 task={task}

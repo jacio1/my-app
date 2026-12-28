@@ -46,7 +46,7 @@ test("plans and goals survive reload, editing and deletion", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Обновлённый план" })).toBeVisible();
   await page.goto("/goals?new=1");
   await dialog.getByLabel("Заголовок").fill("Прочитать книгу");
-  await dialog.getByLabel("Текст заметки").fill("Читать по главе каждый день");
+  await dialog.getByLabel("Описание цели").fill("Читать по главе каждый день");
   await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
   await page.getByRole("button", { name: "Цель достигнута", exact: true }).click();
   await page.reload();
@@ -76,6 +76,8 @@ test("profile and navigation fit a phone and expose a valid install manifest", a
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Ваше пространство" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Войти через Google" })).toBeDisabled();
+  await page.getByText("Хранение и синхронизация", { exact: true }).click();
+  await expect(page.getByText(/Привычки и финансы хранятся/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const island = page.getByRole("navigation", { name: "Разделы" });
   await expect(island.getByRole("link")).toHaveCount(3);
@@ -188,10 +190,76 @@ test("adding plan rows keeps the next input and add button in view", async ({ pa
     const input = page.getByLabel("Пункт " + index, { exact: true });
     await expect(input).toBeFocused();
     await expect(input).toBeInViewport({ ratio: 1 });
-    expect((await input.boundingBox())!.y + 44).toBeLessThanOrEqual((await add.boundingBox())!.y);
+    const bounds = (await input.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual((await add.boundingBox())!.y);
   }
   await page.getByRole("dialog").evaluate(dialog => dialog.scrollTop = 0);
   await expect(add).toBeInViewport({ ratio: 1 });
+  const first = page.getByLabel("Пункт 1", { exact: true });
+  await first.fill("Прогулка");
+  await first.press("Enter");
+  await expect(page.getByLabel("Пункт 2", { exact: true })).toBeFocused();
+});
+
+test.describe("touch editors", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("the editor follows a smaller visual viewport when the keyboard opens", async ({ page }) => {
+    await page.goto("/plans?new=1");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Список", exact: true }).tap();
+    const input = dialog.getByLabel("Пункт 1", { exact: true });
+    await input.fill("Проверить почту");
+    // Mobile Safari can pan the page as well as reduce its visible height.
+    await page.evaluate(() => {
+      Object.defineProperties(window.visualViewport!, { height: { value: 390 }, offsetTop: { value: 30 } });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await input.press("Enter");
+    const next = dialog.getByLabel("Пункт 2", { exact: true });
+    await expect(next).toBeFocused();
+    const field = (await next.boundingBox())!;
+    const add = (await dialog.getByRole("button", { name: "Добавить пункт" }).boundingBox())!;
+    expect(field.y).toBeGreaterThanOrEqual(30);
+    expect(field.y + field.height).toBeLessThanOrEqual(add.y);
+    expect(add.y + add.height).toBeLessThanOrEqual(420);
+  });
+});
+
+test("daily habits use the selected date and share checks with the tracker", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const region = page.getByRole("region", { name: "Привычки" });
+  await region.getByRole("button", { name: "Добавить привычку" }).click();
+  await page.getByLabel("Название привычки").fill("Прогулка");
+  await page.getByRole("button", { name: "Росток" }).click();
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  const habit = region.getByRole("button", { name: /^Прогулка,/ });
+  await expect(habit).toBeInViewport();
+  await habit.click();
+  await expect(region.getByText("1 из 1")).toBeVisible();
+  await page.getByRole("button", { name: "Выбрать дату" }).click();
+  await page.getByRole("button", { name: "Завтра" }).click();
+  await expect(habit).toBeDisabled();
+  await expect(habit).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Сегодня" }).click();
+  await expect(habit).toHaveAttribute("aria-pressed", "true");
+  const past = await page.evaluate(() => {
+    const day = new Date();
+    day.setDate(day.getDate() - 10);
+    return day.toLocaleDateString("sv-SE");
+  });
+  await page.goto("/?date=" + past);
+  await expect(habit).toHaveAttribute("aria-pressed", "false");
+  await habit.click();
+  await region.getByRole("link", { name: "Все привычки" }).click();
+  await expect(page.getByRole("button", { name: "Прогулка, " + past })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "К сегодняшнему дню" }).click();
+  const current = page.getByRole("button", { name: /^Прогулка,/ }).and(page.locator('[aria-current="date"]'));
+  await expect(current).toHaveAttribute("aria-pressed", "true");
+  await current.click();
+  await page.goto("/");
+  await expect(habit).toHaveAttribute("aria-pressed", "false");
 });
 
 test("mobile trackers persist daily checks and calculator transactions", async ({ page }) => {
@@ -212,6 +280,7 @@ test("mobile trackers persist daily checks and calculator transactions", async (
   await button("Новая операция").click();
   await button("Калькулятор").click();
   for (const key of ["2", "+", "3", "×", "4", "="]) await button(key).click();
+  await expect(button("Калькулятор")).toBeFocused();
   await expect(page.getByLabel("Сумма")).toHaveValue("14");
   await page.getByLabel("Категория").fill("Кофе");
   await button("Сохранить").click();

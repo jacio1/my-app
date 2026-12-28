@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { MessagesSquare } from "lucide-react";
+import { SettingsSection } from "@/components/workspace-ui";
 import { useCloud } from "@/components/cloud-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,8 +50,7 @@ export function IntegrationSettings() {
     catch (failure) { setError(failure instanceof Error ? failure.message : "Не удалось отозвать доступ."); }
     finally { setBusy(false); }
   }
-  return <section className="space-y-4 border-t pt-6">
-    <h2 className="text-xl font-semibold">Помощник в чатах</h2>
+  return <SettingsSection title="Помощник в чатах" icon={MessagesSquare} color="#d1baff">
     <p className="max-w-prose text-sm text-muted-foreground">После публикации сайта подключите этот адрес как MCP-сервер в Codex или в поддерживающем такие подключения ChatGPT. Подтвердите вход и разрешения. Помощник сможет читать и сохранять записи через ваш аккаунт в каждом чате, где включено подключение.</p>
     <label className="grid gap-2 text-sm">Адрес подключения<Input readOnly value={endpoint} onFocus={(event) => event.target.select()} /></label>
     <p className="text-xs text-muted-foreground">Локальный адрес подходит только для проверки на этом компьютере. Для удалённых чатов нужен опубликованный HTTPS-сайт.</p>
@@ -59,5 +60,5 @@ export function IntegrationSettings() {
     </>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {message && <p role="status" className="text-sm">{message}</p>}
-  </section>;
+  </SettingsSection>;
 }

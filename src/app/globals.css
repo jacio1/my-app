@@ -7,9 +7,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Onest Variable", -apple-system, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
-  --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Onest Variable", -apple-system, system-ui, sans-serif;
+  --tracking-tight: -0.015em;
+  --font-weight-semibold: 570;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -87,20 +89,20 @@
   color-scheme: dark;
   --background: #101117;
   --foreground: #f5f6fb;
-  --card: #1b1e28;
+  --card: #1d202c;
   --card-foreground: var(--foreground);
   --popover: #252a36;
   --popover-foreground: var(--foreground);
-  --primary: #a7c7ff;
+  --primary: #aecfff;
   --primary-foreground: #14213b;
   --secondary: #252a36;
   --secondary-foreground: var(--foreground);
   --muted: #222632;
-  --muted-foreground: #adb6c8;
+  --muted-foreground: #afb6c9;
   --accent: #292f3e;
   --accent-foreground: var(--foreground);
   --destructive: #ff9a9e;
-  --border: rgb(194 209 255 / 13%);
+  --border: rgb(201 214 255 / 10%);
   --input: rgb(194 209 255 / 19%);
   --ring: #a7c7ff;
   --sidebar: #181b24;
@@ -114,7 +116,7 @@
 }
 
 .workspace {
-  background: radial-gradient(ellipse 75% 30rem at 65% 0%, #20283e, transparent), var(--background);
+  background: radial-gradient(ellipse 90% 36rem at 30% -12rem, #252d49, transparent), var(--background);
 }
 
 .glass-panel,
@@ -175,5 +177,33 @@
   }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(button, a, summary) {
+    touch-action: manipulation;
+  }
+
+  :where(button, a, summary):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  :where(input, textarea) {
+    caret-color: var(--primary);
+    scroll-margin-block: 1.5rem;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0s !important;
+      transition-duration: 0s !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
