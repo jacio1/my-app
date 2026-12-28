@@ -193,3 +193,29 @@ test("adding plan rows keeps the next input and add button in view", async ({ pa
   await page.getByRole("dialog").evaluate(dialog => dialog.scrollTop = 0);
   await expect(add).toBeInViewport({ ratio: 1 });
 });
+
+test("mobile trackers persist daily checks and calculator transactions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Ещё").click();
+  await page.getByRole("link", { name: "Привычки", exact: true }).click();
+  await button("Новая привычка").click();
+  await page.getByLabel("Название привычки").fill("Чтение");
+  await button("Сохранить").click();
+  const today = page.getByRole("button", { name: /^Чтение,/ }).and(page.locator('[aria-current="date"]'));
+  await today.click();
+  await page.reload();
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await button("Ещё").click();
+  await page.getByRole("link", { name: "Финансы", exact: true }).click();
+  await button("Новая операция").click();
+  await button("Калькулятор").click();
+  for (const key of ["2", "+", "3", "×", "4", "="]) await button(key).click();
+  await expect(page.getByLabel("Сумма")).toHaveValue("14");
+  await page.getByLabel("Категория").fill("Кофе");
+  await button("Сохранить").click();
+  await expect(page.getByRole("heading", { name: "Расходы по категориям" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Кофе/ })).toContainText("-14,00");
+});

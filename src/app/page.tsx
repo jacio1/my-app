@@ -56,7 +56,7 @@ export default function Home() {
       <details className="space-y-3 rounded-2xl border bg-card p-5">
         <summary className="cursor-pointer font-medium">Резервная копия</summary>
         <p className="text-sm text-muted-foreground">
-          Скачайте все разделы одним JSON-файлом. Импорт заменит данные
+          В копию входят задачи, заметки, дневник, планы и цели. Привычки и финансы хранятся отдельно на устройстве. Импорт заменит данные
           текущего режима: локальные записи или записи аккаунта, если вы
           вошли.
         </p>

@@ -5,7 +5,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarDays, Check, ChevronRight, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
+import { BookOpen, CalendarDays, CalendarCheck, Wallet, Check, ChevronRight, Ellipsis, Home, ListTodo, NotebookPen, Target, UserCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -15,6 +15,8 @@ const items = [
   { href: "/diary", label: "Дневник", icon: BookOpen, mobile: true },
   { href: "/plans", label: "Планы", icon: CalendarDays },
   { href: "/goals", label: "Цели", icon: Target },
+  { href: "/habits", label: "Привычки", icon: CalendarCheck },
+  { href: "/finance", label: "Финансы", icon: Wallet },
   { href: "/profile", label: "Профиль", icon: UserCircle },
 ];
 
@@ -49,7 +51,7 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
             Ещё
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none motion-safe:data-open:animate-in motion-safe:data-open:slide-in-from-bottom-4">
+            <Dialog.Popup className="workspace fixed inset-0 z-50 overflow-y-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none motion-safe:transition-transform motion-safe:duration-300 ease-out data-starting-style:translate-x-full data-ending-style:translate-x-full">
               <Dialog.Title className="sr-only">Ещё</Dialog.Title>
               <nav aria-label="Разделы" className="mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1">
                 {primaryItems.map(({ href, label, icon: Icon }) => (
