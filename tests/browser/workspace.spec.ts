@@ -81,11 +81,14 @@ test("profile and navigation fit a phone and expose a valid install manifest", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const island = page.getByRole("navigation", { name: "Разделы" });
   await expect(island.getByRole("link")).toHaveCount(3);
+  await expect(island.locator(":scope > :is(a,button)")).toHaveText(["Главная", "Календарь", "Задачи", "Дневник", "Ещё"]);
+  await expect(island.getByRole("button", { name: "Календарь" })).toBeDisabled();
   const more = island.getByRole("button", { name: "Ещё", exact: true });
   await expect(more).toBeInViewport();
   await more.click();
   const menu = page.getByRole("dialog", { name: "Ещё" });
   await expect(menu).toHaveCSS("height", "844px");
+  await expect(menu.getByRole("button", { name: "Календарь" })).toBeDisabled();
   await expect(menu.getByRole("link", { name: "Профиль" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();

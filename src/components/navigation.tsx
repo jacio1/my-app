@@ -5,7 +5,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowUpRight, BookHeart, BookOpen, CalendarDays, Check, Ellipsis,
+  ArrowUpRight, BookHeart, BookOpen, Calendar, CalendarDays, Check, Ellipsis,
   Home, ListTodo, NotebookPen, Sprout, Target, UserRound, Wallet,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/", label: "Главная", icon: Home, mobile: true, color: "#aecfff" },
+  { href: null, label: "Календарь", icon: Calendar, mobile: true, color: "#ffdaa3" },
   { href: "/tasks", label: "Задачи", icon: ListTodo, mobile: true, color: "#a2e8cc" },
   { href: "/diary", label: "Дневник", icon: BookOpen, mobile: true, color: "#d1baff" },
   { href: "/habits", label: "Привычки", icon: Sprout, color: "#b2e8cc" },
@@ -27,8 +28,8 @@ const items = [
 ];
 
 const primaryItems = items.filter(item => item.mobile);
-const moreItems = items.filter(item => !item.mobile);
-const island = "mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-4 rounded-full p-1 md:hidden";
+const moreItems = items.filter(item => item.href !== null).filter(item => !item.mobile);
+const island = "mobile-island fixed inset-x-0 z-30 mx-auto grid max-w-96 grid-cols-5 rounded-full p-1 md:hidden";
 const tab = "flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-full text-[11px] leading-none font-medium text-muted-foreground transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-primary";
 const active = "bg-primary/20 text-primary hover:bg-primary/25";
 
@@ -69,7 +70,12 @@ function MoreLinks({ pathname, close }: { pathname: string; close: () => void })
 
 function MobileNavigation({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
-  const primaryLinks = primaryItems.map(({ href, label, icon: Icon }) => (
+  const primaryLinks = primaryItems.map(({ href, label, icon: Icon }) => href === null ? (
+    <button key={label} disabled title="Скоро" className={cn(tab, "opacity-70 hover:bg-transparent max-[360px]:text-[10px]")}>
+      <Icon aria-hidden className="size-[21px]" strokeWidth={1.85} />
+      {label}
+    </button>
+  ) : (
     <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
       onNavigate={() => setOpen(false)} className={cn(tab, !open && pathname === href && active)}>
       <Icon aria-hidden className="size-[21px]" strokeWidth={1.85} />
@@ -115,7 +121,14 @@ export function Navigation({ mobile = false }: { mobile?: boolean }) {
         Мой дневник
       </Link>
       <ul className="flex flex-1 flex-col gap-1">
-        {items.map(({ href, label, icon: Icon, color }) => (
+        {items.map(({ href, label, icon: Icon, color }) => href === null ? (
+          <li key={label}>
+            <button disabled title="Скоро" className="flex min-h-12 items-center gap-3 px-3 text-[15px] font-medium text-muted-foreground">
+              <Icon aria-hidden className="size-5" color={color} strokeWidth={1.8} />
+              {label}
+            </button>
+          </li>
+        ) : (
           <li key={href} className={href === "/profile" ? "mt-auto border-t pt-3" : ""}>
             <Link href={href} aria-current={pathname === href ? "page" : undefined}
               className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-[15px] font-medium text-foreground/85 transition-colors hover:bg-white/6 aria-[current=page]:bg-primary/15 aria-[current=page]:text-primary">
