@@ -43,7 +43,7 @@ const created = new Intl.DateTimeFormat("ru-RU", {
 
 export function Entries({ section, startNew, initialDate }: { initialDate?: string; section: Exclude<Section, "tasks">; startNew: boolean }) {
   const { snapshot, loaded, commit, error } = useLocalData();
-  const [draft, setDraft] = useState<{ id?: string; title: string; text: string; date?: string; completed?: boolean } | null>(startNew ? { title: "", text: "", date: initialDate && isCalendarDate(initialDate) ? initialDate : new Date().toLocaleDateString("sv-SE"), completed: false } : null);
+  const [draft, setDraft] = useState<{ id?: string; title: string; text: string; date?: string; completed?: boolean } | null>(startNew ? { title: "", text: "", date: initialDate && isCalendarDate(initialDate) ? initialDate : section === "plans" ? new Date().toLocaleDateString("sv-SE") : "", completed: false } : null);
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -58,13 +58,13 @@ export function Entries({ section, startNew, initialDate }: { initialDate?: stri
   const details = sections[section];
   const Icon = details.icon;
   const today = () => new Date().toLocaleDateString("sv-SE");
-  const createDraft = () => setDraft({ title: "", text: "", date: today(), completed: false });
+  const createDraft = () => setDraft({ title: "", text: "", date: section === "plans" ? today() : "", completed: false });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft?.text.trim() || draft.text.length > 100000) return;
-    if (section === "plans" && draft.date && !isCalendarDate(draft.date)) return;
-    const extra = section === "plans" ? { date: draft.date ?? "" } : section === "goals" ? { completed: draft.completed ?? false } : {};
+    if (draft.date && !isCalendarDate(draft.date)) return;
+    const extra = section === "plans" ? { date: draft.date ?? "" } : section === "goals" ? { date: draft.date ?? "", completed: draft.completed ?? false } : {};
     const title = draft.title.trim() || "Без названия";
     const text = draft.text.trim();
     if (commit((current) => ({
@@ -106,10 +106,12 @@ export function Entries({ section, startNew, initialDate }: { initialDate?: stri
             <label className="grid min-w-0 gap-2 font-medium">Заголовок
               <Input autoFocus maxLength={500} placeholder="Без названия" value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
             </label>
-            {section === "plans" ? <>
-              <Calendar optional value={draft.date ?? ""} onChange={date => setDraft({ ...draft, date })} />
+            {(section === "plans" || section === "goals") && (
+              <Calendar optional label={section === "plans" ? "Дата плана" : "Дата цели"} value={draft.date ?? ""} onChange={date => setDraft({ ...draft, date })} />
+            )}
+            {section === "plans" ? (
               <PlanEditor text={draft.text} onChange={text => setDraft({ ...draft, text })} />
-            </> : (
+            ) : (
               <div className="grid min-w-0 gap-2">
                 <label htmlFor="entry-text" className="font-medium">{details.field}</label>
                 <Textarea id="entry-text" required maxLength={100000} rows={6}

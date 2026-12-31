@@ -7,7 +7,7 @@ import { DailyHabits } from "@/components/daily-habits";
 import { useHabits, useSelectedDay } from "@/components/habit-ui";
 import { DayPlan } from "@/components/overview";
 import { StorageStatus, useLocalData } from "@/hooks/use-local-data";
-import type { Plan } from "@/lib/local-data";
+import type { Snapshot } from "@/lib/local-data";
 import { cn } from "@/lib/utils";
 
 export default function CalendarPage() {
@@ -15,7 +15,7 @@ export default function CalendarPage() {
 }
 
 function Schedule() {
-  const { snapshot, loaded, error } = useLocalData();
+  const { snapshot, loaded, error, commit } = useLocalData();
   const { today, date, select } = useSelectedDay();
   const habits = useHabits();
   if (!snapshot) return <StorageStatus loaded={loaded} />;
@@ -23,12 +23,24 @@ function Schedule() {
   const current = new Date(date + "T12:00:00");
   const first = shiftDay(current, 1 - current.getDate());
   const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const days = new Map<string, Plan[]>();
-  for (const plan of snapshot.plans) {
-    if (!plan.date.startsWith(date.slice(0, 7))) continue;
-    const group = days.get(plan.date);
-    if (group) group.push(plan);
-    else days.set(plan.date, [plan]);
+  const days = new Map<string, string[]>();
+  const month = date.slice(0, 7);
+  for (const section of ["plans", "tasks", "goals"] as const) {
+    for (const item of snapshot[section]) {
+      if (!item.date?.startsWith(month)) continue;
+      const titles = days.get(item.date);
+      if (titles) titles.push(item.title);
+      else days.set(item.date, [item.title]);
+    }
+  }
+
+  function toggle(section: "tasks" | "goals", id: string) {
+    commit((current: Snapshot) => ({
+      ...current,
+      [section]: current[section].map(item => item.id === id
+        ? { ...item, completed: !item.completed, updatedAt: new Date().toISOString() }
+        : item),
+    }));
   }
 
   function changeMonth(step: number) {
@@ -65,10 +77,10 @@ function Schedule() {
             ))}
             {Array.from({ length: count }, (_, index) => {
               const key = dateKey(shiftDay(first, index));
-              const plans = days.get(key);
+              const titles = days.get(key);
               return (
                 <button key={key} aria-label={key} aria-pressed={key === date}
-                  title={plans?.map(plan => plan.title).join(", ")}
+                  title={titles?.join(", ")}
                   aria-current={key === today ? "date" : undefined}
                   style={index === 0 ? { gridColumnStart: (first.getDay() + 6) % 7 + 1 } : undefined}
                   onClick={() => select(key)}
@@ -76,10 +88,10 @@ function Schedule() {
                     key === today && "ring-1 ring-primary ring-inset",
                     key === date ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-white/10")}>
                   {index + 1}
-                  {plans && (
+                  {titles && (
                     <span className="absolute inset-x-0 bottom-1 flex justify-center gap-0.5 sm:bottom-2">
-                      {plans.slice(0, 3).map(plan => (
-                        <span key={plan.id} className={cn("size-1 rounded-full", key === date ? "bg-current" : "bg-[#ffdaa3]")} />
+                      {titles.slice(0, 3).map((_, i) => (
+                        <span key={i} className={cn("size-1 rounded-full", key === date ? "bg-current" : "bg-[#ffdaa3]")} />
                       ))}
                     </span>
                   )}
@@ -88,14 +100,42 @@ function Schedule() {
             })}
           </div>
           <p className="mt-3 flex items-center gap-2 border-t px-2 pt-3 text-sm text-muted-foreground">
-            <span className="size-2 rounded-full bg-[#ffdaa3]" />Дней с планами за месяц — {days.size}
+            <span className="size-2 rounded-full bg-[#ffdaa3]" />Дней с делами за месяц — {days.size}
           </p>
         </section>
         <div className="min-w-0 space-y-4">
           <h2 aria-live="polite" className="text-xl font-semibold first-letter:uppercase">
             {current.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" })}
           </h2>
-          <DayPlan date={date} plans={days.get(date) ?? []} />
+          <DayPlan date={date} plans={snapshot.plans.filter(plan => plan.date === date)} />
+          {(["tasks", "goals"] as const).map(section => {
+            const items = snapshot[section].filter(item => item.date === date);
+            if (!items.length) return null;
+            return (
+              <section key={section} className="rounded-3xl bg-card px-4 py-3">
+                <h3 className="mb-1 flex justify-between font-semibold">
+                  {section === "tasks" ? "Задачи" : "Цели"}
+                  <span className="font-normal text-muted-foreground">{items.filter(item => item.completed).length} из {items.length}</span>
+                </h3>
+                <ul className="divide-y divide-border/60">
+                  {items.map(item => (
+                    <li key={item.id}>
+                      <label className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={item.completed}
+                          onChange={() => toggle(section, item.id)} aria-label={item.title} />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          <span className={cn(item.completed && "text-muted-foreground line-through")}>{item.title}</span>
+                          {"text" in item && item.text !== item.title && (
+                            <span className="block text-sm whitespace-pre-wrap text-muted-foreground">{item.text}</span>
+                          )}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
           {!!habits.records?.length && <DailyHabits date={date} today={today} habits={habits} />}
         </div>
       </div>

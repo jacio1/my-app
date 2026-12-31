@@ -55,9 +55,14 @@ export function TaskCard({ task, onComplete, onSubtasksChange, onRename, onDelet
           className="mt-2 ml-1 size-7 rounded-full border-2 border-primary/60 after:-inset-2 [&_svg]:size-4"
         />
         <h2 id={titleId} className={cn("min-w-0 flex-1 px-3 py-2.5 text-base font-semibold [overflow-wrap:anywhere]", task.completed && "text-muted-foreground line-through")}>{task.title}</h2>
-        <Button size="icon" variant="ghost" className="text-muted-foreground" aria-label="Переименовать задачу" onClick={onRename}><Pencil className="size-4" /></Button>
+        <Button size="icon" variant="ghost" className="text-muted-foreground" aria-label="Редактировать задачу" onClick={onRename}><Pencil className="size-4" /></Button>
         <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Удалить задачу" onClick={onDelete}><Trash2 className="size-4" /></Button>
       </div>
+      {task.date && (
+        <time dateTime={task.date} className="ml-11 block text-sm text-primary">
+          {new Date(task.date + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}
+        </time>
+      )}
       {subtasks.length > 0 && (
         <div className="mt-2 cursor-default rounded-2xl bg-background/40 py-2 pr-1 pl-3 sm:ml-11" onClick={event => event.stopPropagation()}>
           <div className="flex items-center gap-3 py-1 pr-3 text-xs text-muted-foreground">

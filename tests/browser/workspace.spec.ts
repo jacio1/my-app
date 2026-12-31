@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+test("calendar shows dated tasks and goals, including moves and cleared dates", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dialog = page.getByRole("dialog");
+  const button = (name: string) => dialog.getByRole("button", { name, exact: true });
+  await page.goto("/tasks?new=1");
+  await dialog.getByRole("textbox").fill("Купить билет");
+  await button("Дата задачи").click();
+  await button("Завтра").click();
+  await button("Добавить").click();
+  await page.getByLabel("Редактировать задачу").click();
+  await button("Дата задачи").click();
+  await button("Сегодня").click();
+  await button("Сохранить").click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/goals?new=1");
+  await dialog.getByLabel("Заголовок").fill("Поездка");
+  await dialog.getByLabel("Описание цели").fill("Посетить музей");
+  await button("Дата цели").click();
+  await button("Сегодня").click();
+  await button("Сохранить").click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/calendar");
+  await expect(page.getByText("Посетить музей")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Поездка" }).check();
+  await expect(page.getByRole("checkbox", { name: "Купить билет" })).toBeVisible();
+  await page.goto("/tasks");
+  await page.getByLabel("Редактировать задачу").click();
+  await button("Дата задачи").click();
+  await button("Без даты").click();
+  await button("Сохранить").click();
+  await expect(dialog).toBeHidden();
+  await page.goto("/calendar");
+  await expect(page.getByRole("checkbox", { name: "Поездка" })).toBeChecked();
+  await expect(page.getByText("Купить билет")).toHaveCount(0);
+});
+
 test("calendar groups all plans by date and shares checklist changes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

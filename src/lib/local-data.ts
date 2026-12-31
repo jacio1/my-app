@@ -7,10 +7,10 @@ export type RecordFields = {
 
 export type Subtask = { id: string; title: string; completed: boolean };
 export const MAX_SUBTASKS = 50;
-export type Task = RecordFields & { completed: boolean; subtasks?: Subtask[] };
+export type Task = RecordFields & { date?: string; completed: boolean; subtasks?: Subtask[] };
 export type Entry = RecordFields & { text: string };
 export type Plan = Entry & { date: string };
-export type Goal = Entry & { completed: boolean };
+export type Goal = Entry & { date?: string; completed: boolean };
 export const sections = ["tasks", "notes", "diary", "plans", "goals"] as const;
 export type Section = typeof sections[number];
 export type AnyRecord = Task | Entry | Plan | Goal;
@@ -44,15 +44,19 @@ function list<T extends { id: string }>(value: unknown, valid: (item: unknown) =
     new Set(value.map((item) => item.id)).size === value.length;
 }
 
+function validOptionalDate(value: unknown) {
+  return value === undefined || value === "" || isCalendarDate(value);
+}
+
 export function parseSnapshot(raw: string): Snapshot {
   const value: unknown = JSON.parse(raw);
   if (!object(value) || ![1, 2].includes(value.schemaVersion as number) ||
-    !list(value.tasks, (item): item is Task => fields(item) && typeof item.completed === "boolean" &&
+    !list(value.tasks, (item): item is Task => fields(item) && validOptionalDate(item.date) && typeof item.completed === "boolean" &&
       (item.subtasks === undefined || (list(item.subtasks, isSubtask) && item.subtasks.length <= MAX_SUBTASKS))) ||
     !list(value.notes, isEntry) || !list(value.diary, isEntry) ||
     (value.schemaVersion === 2 && (
       !list(value.plans, (item): item is Plan => isEntry(item) && ((item as Plan).date === "" || isCalendarDate((item as Plan).date))) ||
-      !list(value.goals, (item): item is Goal => isEntry(item) && typeof (item as Goal).completed === "boolean")
+      !list(value.goals, (item): item is Goal => isEntry(item) && validOptionalDate((item as Goal).date) && typeof (item as Goal).completed === "boolean")
     ))) {
     throw new Error("Некорректный формат резервной копии.");
   }

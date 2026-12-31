@@ -13,7 +13,7 @@ export const recordInputSchema = z.object({
 }).strict().superRefine((value, context) => {
   if (value.section === "tasks" && value.text !== undefined) context.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "У задачи есть только заголовок. Шаги сохраните отдельным планом." });
   if (value.section !== "tasks" && !value.text?.trim()) context.addIssue({ code: z.ZodIssueCode.custom, path: ["text"], message: "Текст обязателен" });
-  if (value.date !== undefined && value.section !== "plans") context.addIssue({ code: z.ZodIssueCode.custom, path: ["date"], message: "Дата доступна только для плана" });
+  if (value.date !== undefined && !["plans", "tasks", "goals"].includes(value.section)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["date"], message: "Дата доступна для плана, задачи или цели" });
   if (value.completed !== undefined && !["tasks", "goals"].includes(value.section)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["completed"], message: "Статус доступен только для задач и целей" });
 });
 export type RecordInput = z.infer<typeof recordInputSchema>;
@@ -22,7 +22,7 @@ export function buildRecord(input: RecordInput, id: string, now = new Date().toI
   return {
     id, section: input.section, title: input.title, createdAt: now, updatedAt: now, deleted: false,
     ...(input.section !== "tasks" ? { text: input.text!.trim() } : {}),
-    ...(input.section === "plans" ? { date: input.date ?? "" } : {}),
+    ...(input.section === "plans" || input.date !== undefined ? { date: input.date ?? "" } : {}),
     ...(["tasks", "goals"].includes(input.section) ? { completed: input.completed ?? false } : {}),
   };
 }

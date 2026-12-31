@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { StorageStatus, useLocalData } from "@/hooks/use-local-data";
 import { PageHeader, EmptyState, EditorDialog, DeleteDialog } from "@/components/workspace-ui";
 import { DialogFooter } from "@/components/ui/dialog";
+import { Calendar } from "@/components/calendar";
 import { TaskCard } from "@/components/task-card";
 import { newRecord, type Task } from "@/lib/local-data";
 
@@ -39,13 +40,14 @@ function Tasks() {
   const [open, setOpen] = useState(params.get("new") === "1");
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<Task | null>(null);
+  const [date, setDate] = useState("");
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState<(typeof filters)[number]["value"]>("active");
 
   const [recentlyCompleted, setRecentlyCompleted] = useState<Set<string>>(() => new Set());
 
-  function updateTask(id: string, change: (task: Task) => Partial<Pick<Task, "title" | "completed" | "subtasks">>) {
+  function updateTask(id: string, change: (task: Task) => Partial<Pick<Task, "title" | "date" | "completed" | "subtasks">>) {
     return commit((current) => ({
       ...current,
       tasks: current.tasks.map((task) => task.id === id
@@ -59,9 +61,9 @@ function Tasks() {
     const trimmed = title.trim();
     if (!trimmed) return;
     const saved = editing
-      ? updateTask(editing, () => ({ title: trimmed }))
+      ? updateTask(editing, () => ({ title: trimmed, date }))
       : commit((current) => ({
-        ...current, tasks: [{ ...newRecord(trimmed), completed: false }, ...current.tasks],
+        ...current, tasks: [{ ...newRecord(trimmed), date, completed: false }, ...current.tasks],
       }));
     if (saved) {
       if (!editing && filter === "completed") setFilter("active");
@@ -82,6 +84,7 @@ function Tasks() {
   });
 
   function createTask() {
+    setDate("");
     setTitle("");
     setEditing(null);
     setOpen(true);
@@ -98,6 +101,7 @@ function Tasks() {
               Название
               <Input autoFocus required maxLength={500} enterKeyHint="done" placeholder="Например, собрать чемодан" value={title} onChange={(event) => setTitle(event.target.value)} />
             </label>
+            <Calendar optional label="Дата задачи" value={date} onChange={setDate} />
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Отмена</Button>
@@ -150,7 +154,7 @@ function Tasks() {
                 onSubtasksChange={(change) => updateTask(task.id, (current) => ({
                   subtasks: change(current.subtasks ?? []),
                 }))}
-                onRename={() => { setEditing(task.id); setTitle(task.title); setOpen(true); }}
+                onRename={() => { setEditing(task.id); setTitle(task.title); setDate(task.date ?? ""); setOpen(true); }}
                 onDelete={() => setDeleting(task)}
               />
             </li>

@@ -4,6 +4,20 @@ import { changedRecords, EMPTY, isCalendarDate, loadSnapshot, mergeRecovery, par
 import { buildRecord, recordInputSchema } from "../src/lib/record-schema";
 import { oauthRequestSchema, validRedirect } from "../src/lib/oauth-schema";
 
+test("tasks and goals accept optional dates in backups and API records", () => {
+  for (const section of ["tasks", "goals"] as const) {
+    const input = { section, title: "Заголовок", ...(section === "goals" ? { text: "Описание" } : {}) };
+    for (const date of [undefined, "", "2028-02-29"]) {
+      const record = buildRecord(recordInputSchema.parse({ ...input, date }), "id");
+      const snapshot = parseSnapshot(JSON.stringify({ ...EMPTY, [section]: [record] }));
+      assert.equal(snapshot[section][0].date, date);
+    }
+    const invalid = { ...input, date: "2027-02-29" };
+    assert.throws(() => recordInputSchema.parse(invalid));
+    assert.throws(() => parseSnapshot(JSON.stringify({ ...EMPTY, [section]: [{ ...fields, ...invalid, completed: false }] })));
+  }
+});
+
 const fields = { id: "old-1", title: "Запись", createdAt: "2026-11-21T08:00:00.000Z", updatedAt: "2026-11-21T08:00:00.000Z" };
 test("v1 backup migration preserves every existing record and initializes new sections", () => {
   const legacy = { schemaVersion: 1, tasks: [{ ...fields, completed: false }], notes: [{ ...fields, text: "Идея" }], diary: [{ ...fields, text: "Мой день" }] };

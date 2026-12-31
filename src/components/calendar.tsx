@@ -11,10 +11,11 @@ export function shiftDay(day: Date, delta: number) {
   return result;
 }
 
-export function Calendar({ value, onChange, optional = false, compact = false }: {
+export function Calendar({ value, onChange, optional = false, label = "Дата плана", compact = false }: {
   value: string;
   onChange: (value: string) => void;
   optional?: boolean;
+  label?: string;
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -35,10 +36,10 @@ export function Calendar({ value, onChange, optional = false, compact = false }:
 
   return (
     <div className={compact && !open ? "flex min-w-0 items-center justify-between gap-1" : "min-w-0"}>
-      <button type="button" aria-expanded={open} aria-label={optional ? "Дата плана" : "Выбрать дату"}
+      <button type="button" aria-expanded={open} aria-label={optional ? label : "Выбрать дату"}
         className={compact ? style + " min-w-0 flex-1 text-left" : style}
         onClick={() => { setMonth(selected); setOpen(!open); }}>
-        {optional && <span>Дата плана</span>}
+        {optional && <span>{label}</span>}
         <span className="flex items-center gap-1">
           <span className="first-letter:uppercase">{value ? selected.toLocaleDateString("ru-RU", compact ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }) : "Без даты"}</span>
           <ChevronDown className={open ? "size-4 shrink-0 rotate-180 text-primary" : "size-4 shrink-0 text-primary"} />
