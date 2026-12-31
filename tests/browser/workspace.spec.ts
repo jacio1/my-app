@@ -1,5 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+test("calendar groups all plans by date and shares checklist changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    const plans = ["2028-02-29", "2028-02-29", "2028-03-01", ""].map((date, index) => ({
+      id: String(index), title: "Встреча " + index, text: index ? "Описание" : "09:00 - Завтрак",
+      date, createdAt: now, updatedAt: now,
+    }));
+    localStorage.setItem("my-diary-app:v1", JSON.stringify({ schemaVersion: 2, tasks: [], notes: [], diary: [], goals: [], plans }));
+  });
+  await page.goto("/calendar?date=2028-02-29");
+  await expect(page.getByText("Встреча 1")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await page.getByRole("checkbox", { name: /Завтрак/ }).check();
+  await page.getByRole("button", { name: "Следующий месяц" }).click();
+  await page.getByRole("button", { name: "2028-03-01" }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByText("Встреча 2")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Составить план на/ })).toHaveAttribute("href", "/plans?new=1&date=2028-03-01");
+  await page.goto("/calendar?date=2028-02-29");
+  await expect(page.getByRole("checkbox", { name: /Завтрак/ })).toBeChecked();
+});
+
 test("completed tasks stay crossed out until leaving the page and keep their subtasks", async ({ page }) => {
   await page.goto("/tasks?new=1");
   const dialog = page.getByRole("dialog");
@@ -80,15 +104,15 @@ test("profile and navigation fit a phone and expose a valid install manifest", a
   await expect(page.getByText(/Привычки и финансы хранятся/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const island = page.getByRole("navigation", { name: "Разделы" });
-  await expect(island.getByRole("link")).toHaveCount(3);
+  await expect(island.getByRole("link")).toHaveCount(4);
   await expect(island.locator(":scope > :is(a,button)")).toHaveText(["Главная", "Календарь", "Задачи", "Дневник", "Ещё"]);
-  await expect(island.getByRole("button", { name: "Календарь" })).toBeDisabled();
+  await expect(island.getByRole("link", { name: "Календарь" })).toHaveAttribute("href", "/calendar");
   const more = island.getByRole("button", { name: "Ещё", exact: true });
   await expect(more).toBeInViewport();
   await more.click();
   const menu = page.getByRole("dialog", { name: "Ещё" });
   await expect(menu).toHaveCSS("height", "844px");
-  await expect(menu.getByRole("button", { name: "Календарь" })).toBeDisabled();
+  await expect(menu.getByRole("link", { name: "Календарь" })).toHaveAttribute("href", "/calendar");
   await expect(menu.getByRole("link", { name: "Профиль" })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();

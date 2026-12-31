@@ -23,7 +23,7 @@ function greeting() {
   return "Добрый вечер";
 }
 
-function DayPlan({ plans, date }: { plans: Plan[]; date: string }) {
+export function DayPlan({ plans, date }: { plans: Plan[]; date: string }) {
   const steps = plans.flatMap(plan => planItems(plan.text));
   const finished = steps.filter(step => step.completed).length;
   const progress = steps.length ? Math.round(finished * 100 / steps.length) : 0;
